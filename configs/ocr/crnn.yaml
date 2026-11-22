@@ -1,0 +1,38 @@
+# ============================================================
+# FINE-TUNE 1 (OCR): CRNN — TỰ BUILD PyTorch (CNN + BiLSTM + CTC)
+# ============================================================
+
+# Charset lấy từ dataset (32 kí tự + blank cho CTC tự thêm trong code)
+charset: "0123456789ABCDEFGHKLMNPRSTUVXYZĐ"
+
+data:
+  train_labels: dataset/ocr_dataset/labels/train.txt
+  val_labels: dataset/ocr_dataset/labels/val.txt
+  test_labels: dataset/ocr_dataset/labels/test.txt
+
+model:
+  name: crnn
+  img_h: 32
+  img_w: 128                    # resize giữ tỉ lệ, pad phải
+  backbone: resnet18            # extractor (pretrained ImageNet)
+  backbone_channels: 512
+  hidden: 256                   # hidden size BiLSTM
+  num_lstm_layers: 2
+
+train:
+  epochs: 120                   # CRNN from-scratch cần nhiều bước hơn (early stopping theo CER)
+  patience: 15                  # early stopping theo val CER
+  batch: 32                     # batch nhỏ hơn → nhiều bước cập nhật hơn
+  workers: 0
+  lr: 0.003                     # LR cao hơn + cosine schedule để thoát collapse
+  weight_decay: 0.0001
+  scheduler: cosine
+  grad_clip: 5.0
+  device: cuda
+
+inference:
+  decode: greedy                # CTC greedy decode
+
+output:
+  checkpoint: checkpoints/ocr/crnn_best.pth
+  log_dir: results/train_logs/ocr/crnn

@@ -1,0 +1,34 @@
+# ============================================================
+# FINE-TUNE 1: YOLOv11s — augmentation mạnh + tuning hyperparams
+# ============================================================
+
+model:
+  name: yolov11s
+  weights: yolo11s.pt           # pretrained COCO (tự tải lần đầu)
+
+data: data.yaml
+
+train:
+  epochs: 40
+  patience: 10                  # early stopping theo mAP@0.5 trên val
+  imgsz: 640
+  batch: 8
+  workers: 2                   # RAM đã đủ → tăng tốc load data (GPU ~70%)
+  device: 0
+  optimizer: auto
+  lr0: 0.001                    # learning rate thấp hơn → fine-tune mượt hơn
+
+augment:
+  mosaic: 0.8                   # tắt 20% cuối cùng tự động (ultralytics)
+  mixup: 0.15
+  degrees: 10.0
+  translate: 0.1
+  scale: 0.5
+  fliplr: 0.5
+  hsv_h: 0.015
+  hsv_s: 0.5
+  hsv_v: 0.4
+
+output:
+  project: results/train_logs/detection
+  name: yolov11s

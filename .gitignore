@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Weights & outputs (sinh ra khi train - không commit)
+checkpoints/
+results/
+runs/
+*.pt
+*.pth
+*.onnx
+
+# Dataset (tuỳ chọn bỏ qua - dataset nằm ngoài repo)
+# dataset/
+
+# Web
+node_modules/
+web/dist/
+web/.vite/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

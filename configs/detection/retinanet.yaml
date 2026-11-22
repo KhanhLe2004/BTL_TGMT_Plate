@@ -1,0 +1,37 @@
+# ============================================================
+# FINE-TUNE 2: RetinaNet — TỰ BUILD PyTorch (one-stage + Focal Loss)
+# ============================================================
+
+model:
+  name: retinanet
+  backbone: resnet50            # FPN backbone, pretrained ImageNet
+  pretrained: true
+  num_classes: 1                # license_plate (không tính background)
+  fpn_channels: 256
+  head_channels: 256            # channels của cls/box subnets
+
+anchors:
+  sizes: [32, 64, 128, 256, 512]      # mỗi level FPN P3..P7
+  aspect_ratios: [0.5, 1.0, 1.5, 2.5] # 2.5: biển số dài ~2.5:1
+  scales: [1.0, 1.259, 1.587]
+
+train:
+  epochs: 40
+  patience: 10                  # early stopping theo val mAP@0.5
+  imgsz: 640
+  batch: 8                      # two-stage memory (FPN multi-level)
+  workers: 2                    # RAM đã ổn → tăng tốc load data
+  lr: 0.0001
+  weight_decay: 0.0001
+  focal_alpha: 0.25
+  focal_gamma: 2.0
+  device: cuda
+
+inference:
+  score_thresh: 0.05
+  nms_thresh: 0.5
+  topk: 1000
+
+output:
+  checkpoint: checkpoints/detection/retinanet_best.pth
+  log_dir: results/train_logs/detection/retinanet

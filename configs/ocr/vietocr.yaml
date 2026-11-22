@@ -1,0 +1,50 @@
+# ============================================================
+# FINE-TUNE 2 (OCR): VietOCR — pretrained tiếng Việt → fine-tune
+# Kiến trúc: VGG19-BN + Seq2Seq Transformer (attention)
+# Schema khớp với config chuẩn của thư viện vietocr
+# ============================================================
+
+# Charset từ dataset (32 kí tự)
+vocab: "0123456789ABCDEFGHKLMNPRSTUVXYZĐ"
+
+backbone: vgg19_bn
+seq_modeling: transformer
+
+cnn:
+  pretrained: false              # KHÔNG cần ImageNet VGG: weights trong vietocr pretrained đã có CNN
+  ss: [[2, 2], [2, 2], [2, 1], [2, 1], [1, 1]]
+  ks: [[2, 2], [2, 2], [2, 1], [2, 1], [1, 1]]
+  hidden: 256
+
+transformer:
+  d_model: 256
+  nhead: 8
+  num_encoder_layers: 6
+  num_decoder_layers: 6
+  dim_feedforward: 2048
+  max_seq_length: 1024           # giữ 1024 để khớp pretrained positional encoding
+  pos_dropout: 0.1
+  trans_dropout: 0.1
+
+pretrain: https://vocr.vn/data/vietocr/vgg_transformer.pth
+
+data:
+  train_labels: dataset/ocr_dataset/labels/train.txt
+  val_labels: dataset/ocr_dataset/labels/val.txt
+  test_labels: dataset/ocr_dataset/labels/test.txt
+
+train:
+  epochs: 80                    # 40 + 40 resume (vẫn còn cải thiện ở epoch 38-40)
+  patience: 15                  # early stopping theo val CER (1 - CER)
+  img_h: 32
+  img_w: 128
+  batch: 32
+  workers: 0
+  lr: 0.0001
+  weight_decay: 0.00001
+  device: cuda
+  grad_clip: 1.0
+
+output:
+  checkpoint: checkpoints/ocr/vietocr_best.pth
+  log_dir: results/train_logs/ocr/vietocr

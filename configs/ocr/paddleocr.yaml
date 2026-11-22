@@ -1,0 +1,14 @@
+# ============================================================
+# BASELINE (OCR): PaddleOCR PP-OCRv4 — zero-shot, không train
+# Cấu hình model name (có thể đổi sang PP-OCRv5_mobile...)
+# ============================================================
+
+paddleocr:
+  lang: vi
+  # Tắt oneDNN/MKL-DNN: lỗi "ConvertPirAttribute2RuntimeAttribute not support"
+  # trên Windows với PaddlePaddle 3.3.x
+  enable_mkldnn: false
+  # text_detection_model_name: PP-OCRv4_mobile_det
+  # text_recognition_model_name: PP-OCRv4_mobile_rec
+  use_textline_orientation: false
+  # use_doc_orientation_classify: false

@@ -1,0 +1,9 @@
+# Dataset detection — YOLO format (Ultralytics)
+# path được resolve tương đối so với vị trí file yaml này
+path: ../../dataset/detection_dataset
+train: images/train
+val: images/val
+test: images/test
+
+names:
+  0: license_plate

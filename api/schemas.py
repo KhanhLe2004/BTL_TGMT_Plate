@@ -1,0 +1,67 @@
+"""Pydantic schemas cho API."""
+from __future__ import annotations
+
+from pydantic import BaseModel, Field
+
+
+class PlateResult(BaseModel):
+    bbox: list[float] = Field(description="[x1, y1, x2, y2] pixel trên ảnh gốc")
+    raw_text: str
+    plate_text: str = Field(description="biển số đã chuẩn hoá (vd: 29N1-925.11)")
+    plate_type: str = Field(description="o_to / xe_may / xe_may_dien / o_to_dien / unknown")
+    is_valid: bool
+    confidence: float = Field(description="confidence trung bình OCR")
+    char_confidences: list[float] = []
+    detect_confidence: float = 1.0
+    crop_image: str | None = Field(default=None, description="URL ảnh crop của biển số")
+    plate_color: str = Field(default="unknown", description="white/yellow/blue/red/unknown")
+    plate_color_label: str = Field(default="", description="nhãn tiếng Việt của màu biển")
+    plate_color_note: str = Field(default="", description="ghi chú (vd: biển trắng bị ố vàng)")
+    note: str = Field(default="", description="ghi chú biển số (sửa OCR, nhập nhằng...)")
+
+
+class PredictResponse(BaseModel):
+    request_id: str
+    detector: str
+    ocr: str
+    filename: str
+    image_width: int
+    image_height: int
+    plates: list[PlateResult]
+    detect_time_ms: float
+    ocr_time_ms: float
+    total_time_ms: float
+    annotated_image: str = Field(description="URL ảnh kết quả (đã vẽ box + text)")
+
+
+class CombinationResult(BaseModel):
+    detector: str
+    ocr: str
+    plates: list[PlateResult]
+    total_time_ms: float
+
+
+class CompareResponse(BaseModel):
+    request_id: str
+    filename: str
+    combinations: list[CombinationResult]
+    grid_image: str
+
+
+class HistoryRecord(BaseModel):
+    id: int
+    timestamp: str
+    filename: str
+    detector: str
+    ocr: str
+    plates_json: str
+    total_time_ms: float
+    annotated_image: str
+
+
+class BatchResponse(BaseModel):
+    request_id: str
+    detector: str
+    ocr: str
+    n_images: int
+    results: list[dict]
