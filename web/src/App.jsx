@@ -11,7 +11,6 @@ const TABS = [
 
 export default function App() {
   const [tab, setTab] = useState("test");
-  const [historyKey, setHistoryKey] = useState(0);
   const Page = TABS.find((t) => t.id === tab)?.component;
 
   return (
@@ -41,7 +40,7 @@ export default function App() {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-6">
-        <Page onPredicted={() => setHistoryKey((k) => k + 1)} />
+        <Page />
       </main>
 
       <footer className="border-t border-dark-600 py-4 text-center text-xs text-slate-500">

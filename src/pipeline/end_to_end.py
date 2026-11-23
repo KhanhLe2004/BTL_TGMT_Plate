@@ -12,8 +12,8 @@ import numpy as np
 from src.detection.base import BaseDetector, Box
 from src.ocr.base import BaseOCR, OcrResult
 from src.ocr.plate_color import PlateColorInfo, classify_plate_color
-from src.ocr.postprocess import PlateInfo, parse_plate, repair_plate_text, repair_shape_conflict, shape_from_ratio
-from src.ocr.preprocess import measure_plate_ratio
+from src.ocr.postprocess import PlateInfo, parse_plate, repair_plate_text, repair_shape_conflict
+from src.ocr.preprocess import deskew_plate, shape_from_crop
 
 
 @dataclass
@@ -101,8 +101,10 @@ def run_pipeline(
 
     t0 = time.perf_counter()
     boxes = detector.detect(image, conf_thresh=det_conf_thresh)
-    # Loại box trùng (cùng biển bị phát hiện nhiều lần) — P1
-    boxes = dedup_boxes(boxes)
+    # Loại box trùng + box quá nhỏ/rỗng (tránh crop rỗng làm crash OCR)
+    from src.detection.utils import filter_small
+
+    boxes = filter_small(dedup_boxes(boxes), min_w=4, min_h=4)
     detect_ms = (time.perf_counter() - t0) * 1000.0
 
     result = PipelineResult(
@@ -115,10 +117,14 @@ def run_pipeline(
     ocr_ms = 0.0
     for box in boxes:
         crop = crop_plate(image, box)
+        if crop is None or crop.size == 0:
+            continue
 
-        # Hình dạng biển: đo VÙNG BIỂN SÁNG trong crop (ổn định hơn box detector)
-        content_ratio = measure_plate_ratio(crop)
-        shape = shape_from_ratio(content_ratio)
+        # Chỉnh thẳng biển nghiêng trước khi đo shape/tách dòng/OCR.
+        crop = deskew_plate(crop)
+
+        # Hình dạng biển: cùng helper với dataset/eval (một nguồn duy nhất)
+        shape = shape_from_crop(crop)
 
         t1 = time.perf_counter()
         ocr_result: OcrResult = ocr.recognize(crop, plate_shape=shape)

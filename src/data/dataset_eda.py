@@ -17,7 +17,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from src.data.ocr_labels import read_ocr_labels
-from src.utils.common import PROJECT_ROOT, ensure_dir
+from src.utils.common import PROJECT_ROOT, ensure_dir, imread_unicode
 
 EDA_DIR = PROJECT_ROOT / "results" / "eda"
 DET_IMAGES = PROJECT_ROOT / "dataset" / "detection_dataset" / "images"
@@ -51,13 +51,19 @@ def detection_stats() -> dict:
                 lines = [l for l in f if l.strip()]
             n_lbls += 1
             bpi.append(len(lines))
+            # Nhãn YOLO chuẩn hoá theo W/H ảnh; đổi về tỉ lệ pixel thật.
+            img_file = next((p for p in (img_dir / f"{lbl_file.stem}.{ext}" for ext in ("jpg", "png")) if p.exists()), None)
+            aspect = 1.0
+            if img_file is not None:
+                img = imread_unicode(img_file)
+                aspect = img.shape[1] / max(img.shape[0], 1)
             for line in lines:
                 parts = line.split()
                 if len(parts) < 5:
                     continue
                 _, _, _, w, h = (float(x) for x in parts[:5])
                 box_areas.append(w * h)
-                box_ratios.append(w / max(h, 1e-6))
+                box_ratios.append((w / max(h, 1e-6)) * aspect)
         boxes_per_img.extend(bpi)
         stats[split] = {"images": n_imgs, "labels": n_lbls, "boxes": sum(bpi)}
     stats["box_areas"] = box_areas

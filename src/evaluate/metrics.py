@@ -142,8 +142,17 @@ def edit_distance(a: str, b: str) -> int:
     return prev[-1]
 
 
+def _check_lengths(predictions: list[str], targets: list[str]) -> None:
+    if len(predictions) != len(targets):
+        raise ValueError(
+            f"Số prediction ({len(predictions)}) != số target ({len(targets)}); "
+            "không được âm thầm cắt bớt khi tính metric."
+        )
+
+
 def cer(predictions: list[str], targets: list[str]) -> float:
     """Character Error Rate trung bình (càng thấp càng tốt)."""
+    _check_lengths(predictions, targets)
     total_ed = sum(edit_distance(p, t) for p, t in zip(predictions, targets))
     total_len = sum(len(t) for t in targets)
     return total_ed / total_len if total_len else 1.0
@@ -151,5 +160,6 @@ def cer(predictions: list[str], targets: list[str]) -> float:
 
 def accuracy(predictions: list[str], targets: list[str]) -> float:
     """Tỉ lệ mẫu đọc ĐÚNG HOÀN TOÀN (exact match)."""
+    _check_lengths(predictions, targets)
     correct = sum(1 for p, t in zip(predictions, targets) if p == t)
     return correct / len(predictions) if predictions else 0.0

@@ -26,7 +26,7 @@ export default function ComparePage() {
   return (
     <div className="space-y-6">
       <div className="mx-auto max-w-2xl space-y-4">
-        <ImageUpload onSelect={setFile} />
+        <ImageUpload onSelect={setFile} disabled={loading} />
         <button
           onClick={run}
           disabled={loading || !file}

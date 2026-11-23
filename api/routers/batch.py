@@ -1,16 +1,13 @@
 """POST /api/batch — xử lý nhiều ảnh (file zip) với 1 tổ hợp detector+OCR."""
 from __future__ import annotations
 
-import io
 import uuid
-import zipfile
 
-import cv2
-import numpy as np
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
 from api.schemas import BatchResponse
 from api.services.inference import predict_image
+from api.services.uploads import read_zip_image, read_zip_upload
 
 router = APIRouter(tags=["batch"])
 
@@ -21,29 +18,28 @@ def batch_predict(
     detector: str = Form("yolov8n"),
     ocr: str = Form("crnn"),
 ) -> dict:
-    try:
-        zf = zipfile.ZipFile(io.BytesIO(file.file.read()))
-    except zipfile.BadZipFile:
-        raise HTTPException(status_code=400, detail="File không phải zip hợp lệ")
+    zf, infos = read_zip_upload(file)
 
     results = []
-    for name in zf.namelist():
-        if not name.lower().endswith((".jpg", ".jpeg", ".png")):
-            continue
-        data = np.frombuffer(zf.read(name), dtype=np.uint8)
-        img = cv2.imdecode(data, cv2.IMREAD_COLOR)
-        if img is None:
+    for info in infos:
+        try:
+            img = read_zip_image(zf, info)
+        except HTTPException:
+            raise
+        except Exception:
             continue
         try:
             response, _ = predict_image(img, detector, ocr)
         except (FileNotFoundError, KeyError) as e:
             raise HTTPException(status_code=409, detail=str(e))
-        results.append({"filename": name, **response})
+        # Giữ tên file gốc trong zip; tránh bị response["filename"] ghi đè.
+        results.append({**response, "filename": info.filename})
 
     return {
         "request_id": uuid.uuid4().hex[:12],
         "detector": detector,
         "ocr": ocr,
         "n_images": len(results),
+        "n_total": len(infos),
         "results": results,
     }

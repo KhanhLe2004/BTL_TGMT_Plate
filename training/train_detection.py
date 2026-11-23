@@ -33,10 +33,9 @@ def main() -> None:
     elif args.model == "retinanet":
         from src.detection.retinanet.train import main as train_main
 
-        # Tự resume nếu có checkpoint last (train bị crash giữa chừng)
-        last = PROJECT_ROOT / "checkpoints" / "detection" / "retinanet_last.pth"
-        resume = args.resume or last.exists()
-        train_main(resume=resume)
+        # Chỉ resume khi người dùng yêu cầu rõ ràng. Tự resume khi last.pth
+        # đã đủ epoch sẽ làm lệnh train trả về "thành công" mà không chạy gì.
+        train_main(resume=args.resume)
 
 
 if __name__ == "__main__":

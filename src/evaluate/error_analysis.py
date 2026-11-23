@@ -23,6 +23,7 @@ import numpy as np
 
 from src.data.ocr_labels import read_ocr_labels
 from src.evaluate.metrics import edit_distance
+from src.ocr.preprocess import deskew_plate, shape_from_crop
 from src.utils.common import PROJECT_ROOT, ensure_dir, imread_unicode
 from src.utils.logger import get_logger
 from src.utils.pipeline_viz import create_compare_grid
@@ -112,8 +113,8 @@ def analyze_model(key: str, labels: list, charset: str, limit: int = 10) -> None
     wrong_items: list[tuple[str, np.ndarray, bool, str, str]] = []
     right_items: list[tuple[str, np.ndarray, bool, str, str]] = []
     for img_path, target in labels:
-        image = imread_unicode(img_path)
-        result = ocr.recognize(image)
+        image = deskew_plate(imread_unicode(img_path))
+        result = ocr.recognize(image, plate_shape=shape_from_crop(image))
         pred = result.text
         preds.append(pred)
         targets.append(target)

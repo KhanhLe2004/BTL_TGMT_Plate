@@ -17,6 +17,8 @@ train:
   device: 0
   optimizer: auto
   lr0: 0.001                    # learning rate thấp hơn → fine-tune mượt hơn
+  seed: 42
+  deterministic: true
 
 augment:
   mosaic: 0.8                   # tắt 20% cuối cùng tự động (ultralytics)

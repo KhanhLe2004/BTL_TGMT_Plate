@@ -5,12 +5,12 @@ const DETECTOR_NAMES = {
 };
 
 const OCR_NAMES = {
-  paddleocr: "PaddleOCR PP-OCRv4 (baseline)",
+  paddleocr: "PaddleOCR (zero-shot)",
   crnn: "CRNN (tự build)",
   vietocr: "VietOCR (fine-tune)",
 };
 
-export default function ModelSelector({ models, detector, ocr, onDetector, onOcr, showOcr = true }) {
+export default function ModelSelector({ models, detector, ocr, onDetector, onOcr, showOcr = true, disabled = false }) {
   const detectors = models?.detectors || [];
   const ocrs = models?.ocr || [];
 
@@ -20,8 +20,9 @@ export default function ModelSelector({ models, detector, ocr, onDetector, onOcr
         <label className="mb-1 block text-sm font-medium text-slate-300">🔍 Mô hình Detection</label>
         <select
           value={detector}
+          disabled={disabled}
           onChange={(e) => onDetector(e.target.value)}
-          className="w-full rounded-lg border border-dark-500 bg-dark-700 px-3 py-2 text-sm focus:border-primary-400 focus:outline-none"
+          className="w-full rounded-lg border border-dark-500 bg-dark-700 px-3 py-2 text-sm focus:border-primary-400 focus:outline-none disabled:opacity-50"
         >
           {detectors.map((d) => (
             <option key={d.name} value={d.name} disabled={!d.ready}>
@@ -36,8 +37,9 @@ export default function ModelSelector({ models, detector, ocr, onDetector, onOcr
           <label className="mb-1 block text-sm font-medium text-slate-300">🔤 Mô hình OCR</label>
           <select
             value={ocr}
+            disabled={disabled}
             onChange={(e) => onOcr(e.target.value)}
-            className="w-full rounded-lg border border-dark-500 bg-dark-700 px-3 py-2 text-sm focus:border-primary-400 focus:outline-none"
+            className="w-full rounded-lg border border-dark-500 bg-dark-700 px-3 py-2 text-sm focus:border-primary-400 focus:outline-none disabled:opacity-50"
           >
             {ocrs.map((o) => (
               <option key={o.name} value={o.name} disabled={!o.ready}>

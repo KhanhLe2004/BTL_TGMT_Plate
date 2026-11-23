@@ -24,7 +24,7 @@ from src.detection.retinanet.dataset import build_dataloader, read_gt_boxes
 from src.detection.retinanet.early_stopping import EarlyStopping
 from src.detection.retinanet.model import DEFAULT_CONFIG, RetinaNet, RetinaNetDetector
 from src.evaluate.metrics import compute_map
-from src.utils.common import PROJECT_ROOT, ensure_dir, imread_unicode, load_yaml
+from src.utils.common import PROJECT_ROOT, ensure_dir, imread_unicode, load_yaml, set_seed
 from src.utils.logger import setup_logger
 
 
@@ -71,6 +71,7 @@ def plot_curves(history: dict, out_path: Path) -> None:
 def main(resume: bool = False) -> None:
     cfg = load_yaml(DEFAULT_CONFIG)
     t_cfg, o_cfg = cfg["train"], cfg["output"]
+    set_seed(int(t_cfg.get("seed", 42)))
 
     device = t_cfg["device"] if torch.cuda.is_available() else "cpu"
     log_dir = ensure_dir(PROJECT_ROOT / o_cfg["log_dir"])
@@ -110,6 +111,14 @@ def main(resume: bool = False) -> None:
         history = ckpt.get("history", history)
         log.info("▶ Resume từ epoch %d | best mAP=%.4f (epoch %d) | counter=%d",
                  start_epoch, stopper.best, stopper.best_epoch, stopper.counter)
+
+    if start_epoch > t_cfg["epochs"]:
+        log.warning(
+            "Checkpoint last đã ở epoch %d >= epochs=%d — không còn epoch để train. "
+            "Tăng epochs trong config hoặc xoá checkpoints/detection/retinanet_last.pth.",
+            start_epoch - 1, t_cfg["epochs"],
+        )
+        return
 
     # ---------------- Train loop ----------------
     for epoch in range(start_epoch, t_cfg["epochs"] + 1):

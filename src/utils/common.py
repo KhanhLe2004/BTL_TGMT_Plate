@@ -1,6 +1,8 @@
 """Các hàm tiện ích dùng chung cho toàn dự án."""
 from __future__ import annotations
 
+import os
+import random
 import time
 from pathlib import Path
 
@@ -82,6 +84,21 @@ def ensure_dir(path: str | Path) -> Path:
     path = Path(path)
     path.mkdir(parents=True, exist_ok=True)
     return path
+
+
+def set_seed(seed: int = 42) -> None:
+    """Cố định seed cho random/numpy/torch để train tái lập được."""
+    os.environ.setdefault("PYTHONHASHSEED", str(seed))
+    random.seed(seed)
+    np.random.seed(seed)
+    try:
+        import torch
+
+        torch.manual_seed(seed)
+        if torch.cuda.is_available():
+            torch.cuda.manual_seed_all(seed)
+    except Exception:
+        pass
 
 
 class Timer:

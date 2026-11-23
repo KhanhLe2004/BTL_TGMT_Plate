@@ -1,4 +1,4 @@
-"""Train VietOCR (fine-tune từ pretrained) — 40 epochs, early stopping theo val Accuracy.
+"""Train VietOCR (fine-tune từ pretrained) — 80 epochs, early stopping theo val Accuracy.
 
 Chạy:  python -m src.ocr.vietocr.train
 """
@@ -31,7 +31,7 @@ from src.ocr.vietocr.model import (
     download_pretrained,
     load_weights_strict_false,
 )
-from src.utils.common import PROJECT_ROOT, ensure_dir, load_yaml
+from src.utils.common import PROJECT_ROOT, ensure_dir, load_yaml, set_seed
 from src.utils.logger import setup_logger
 
 
@@ -72,7 +72,7 @@ def plot_curves(history: dict, out_path: Path) -> None:
     axes[2].set_xlabel("Epoch")
     axes[2].grid(alpha=0.3)
 
-    fig.suptitle("VietOCR — quá trình huấn luyện (40 epochs, early stopping)", fontweight="bold")
+    fig.suptitle("VietOCR — quá trình huấn luyện (80 epochs, early stopping)", fontweight="bold")
     fig.tight_layout()
     fig.savefig(out_path, dpi=130)
     plt.close(fig)
@@ -81,6 +81,7 @@ def plot_curves(history: dict, out_path: Path) -> None:
 def main(resume: bool = False) -> None:
     cfg = load_yaml(DEFAULT_CONFIG)
     t_cfg, o_cfg, d_cfg = cfg["train"], cfg["output"], cfg["data"]
+    set_seed(int(t_cfg.get("seed", 42)))
 
     device = t_cfg["device"] if torch.cuda.is_available() else "cpu"
     log_dir = ensure_dir(PROJECT_ROOT / o_cfg["log_dir"])

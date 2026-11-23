@@ -1,4 +1,4 @@
-"""Train CRNN (tự build) — 40 epochs, early stopping theo val Accuracy (bù CER).
+"""Train CRNN (tự build) — 120 epochs, early stopping theo val Accuracy (bù CER).
 
 Chạy:  python -m src.ocr.crnn.train
 """
@@ -25,7 +25,7 @@ from src.evaluate.metrics import accuracy, cer
 from src.ocr.crnn.dataset import build_dataloader
 from src.ocr.crnn.early_stopping import EarlyStopping
 from src.ocr.crnn.model import CRNN, DEFAULT_CONFIG
-from src.utils.common import PROJECT_ROOT, ensure_dir, load_yaml
+from src.utils.common import PROJECT_ROOT, ensure_dir, load_yaml, set_seed
 from src.utils.logger import setup_logger
 
 BLANK_IDX = 0
@@ -66,7 +66,7 @@ def plot_curves(history: dict, out_path: Path) -> None:
     axes[2].set_xlabel("Epoch")
     axes[2].grid(alpha=0.3)
 
-    fig.suptitle("CRNN — quá trình huấn luyện (40 epochs, early stopping)", fontweight="bold")
+    fig.suptitle("CRNN — quá trình huấn luyện (120 epochs, early stopping)", fontweight="bold")
     fig.tight_layout()
     fig.savefig(out_path, dpi=130)
     plt.close(fig)
@@ -76,6 +76,7 @@ def main(resume: bool = False) -> None:
     cfg = load_yaml(DEFAULT_CONFIG)
     m_cfg, t_cfg, o_cfg, d_cfg = cfg["model"], cfg["train"], cfg["output"], cfg["data"]
     charset = cfg["charset"]
+    set_seed(int(t_cfg.get("seed", 42)))
 
     device = t_cfg["device"] if torch.cuda.is_available() else "cpu"
     log_dir = ensure_dir(PROJECT_ROOT / o_cfg["log_dir"])

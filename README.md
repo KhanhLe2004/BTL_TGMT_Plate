@@ -13,13 +13,17 @@ Hệ thống **phát hiện (detection)** và **đọc (OCR)** biển số xe Vi
 | Fine-tune 1 | **YOLOv11s** | Ultralytics, augmentation mạnh + tuning lr | one-stage, anchor-free |
 | Fine-tune 2 | **RetinaNet** | ⭐ Tự build PyTorch | one-stage, anchor-based + Focal Loss |
 
-### OCR — đọc kí tự từ crop biển số (40 epochs + early stopping)
+### OCR — đọc kí tự từ crop biển số (80–120 epochs + early stopping)
 
 | Vai trò | Mô hình | Cách xây dựng | Kiến trúc |
 |---|---|---|---|
-| Baseline | **PaddleOCR PP-OCRv4** | Zero-shot (pretrained, không train) | DBNet + SVTR/CTC |
+| Baseline | **PaddleOCR** | Zero-shot (pretrained, không train; version theo PaddleOCR cài đặt) | DBNet + SVTR/CTC |
 | Fine-tune 1 | **CRNN** | ⭐ Tự build PyTorch | CNN + BiLSTM + CTC |
 | Fine-tune 2 | **VietOCR** | Pretrained tiếng Việt → fine-tune | VGG19 + Seq2Seq Transformer |
+
+> Crop OCR được **deskew** trước khi đọc (guard góc 5–40°, crop ≥96px).
+> PaddleOCR giữ ảnh 2 dòng để tự detect, upscale crop nhỏ ≥2× và tắt
+> doc-orientation/unwarping để tránh tự xoay sai; CRNN/VietOCR tách dòng theo shape.
 
 ## 📁 Cấu trúc dự án
 
@@ -35,12 +39,12 @@ BTL_Plate/
 │   ├── evaluate/          # eval detection/ocr, biểu đồ, phân tích lỗi, benchmark
 │   └── utils/             # visualize, pipeline_viz, logger, common
 ├── training/              # Điểm vào train từng mô hình
-├── checkpoints/           # Weights tốt nhất (gitignore)
+├── checkpoints/           # Weights tốt nhất (không commit)
 ├── api/                   # Backend FastAPI
 ├── web/                   # Frontend React + Vite + Tailwind
 ├── notebooks/             # EDA, train, tổng hợp biểu đồ
 ├── tests/
-└── results/               # Biểu đồ train, đánh giá, ảnh pipeline, samples (gitignore)
+└── results/               # Biểu đồ train, đánh giá, ảnh pipeline, samples (không commit)
 ```
 
 ## ⚙️ Cài đặt
@@ -77,10 +81,17 @@ python training/train_ocr_vietocr.py                   # fine-tune 2
 Kết quả train (biểu đồ loss, mAP, CER) tự lưu vào `results/train_logs/`.
 Weights tốt nhất lưu vào `checkpoints/`.
 
+> RetinaNet chỉ resume khi truyền `--resume`; không tự resume từ `last.pth` nữa.
+> Các trainer tự viết đều set seed (`seed: 42`) để tái lập kết quả.
+>
+> **Lưu ý checkpoint OCR:** CRNN/VietOCR hiện có được train trước khi sửa cách
+> xác định shape 2 dòng. Sau khi sửa, nên chạy lại `eval_ocr` và retrain OCR
+> để checkpoint phản ánh đúng preprocessing mới.
+
 ## 📊 Đánh giá
 
 ```bash
-python -m src.evaluate.eval_detection     # mAP@0.5, P, R, FPS cho cả 3 detector
+python -m src.evaluate.eval_detection     # mAP@0.5, mAP@0.5:0.95, P, R, FPS cho cả 3 detector
 python -m src.evaluate.eval_ocr           # CER, Accuracy (trước/sau postprocess)
 python -m src.evaluate.benchmark          # Tốc độ từng model + 9 tổ hợp end-to-end
 python -m src.evaluate.plots              # Toàn bộ biểu đồ so sánh → results/evaluation/
@@ -114,7 +125,7 @@ npm run dev        # http://localhost:5173 (proxy /api → 8000)
 | Lỗi | Nguyên nhân | Cách xử lý |
 |---|---|---|
 | `CUDA out of memory` | VRAM 6GB chia sẻ với desktop (WDDM) | Giảm `batch` trong config (đã để 8) |
-| `MemoryError` khi spawn worker | Hết RAM hệ thống (16GB bị app chiếm) | `workers: 0` trong config (đã đặt mặc định) |
+| `MemoryError` khi spawn worker | Hết RAM hệ thống (16GB bị app chiếm) | Giảm `workers` trong config (CRNN/VietOCR đang để 0; YOLOv11s/RetinaNet để 2) |
 | `The paging file is too small` | RAM cạn + process cũ còn sót | Đóng app nặng, kiểm tra `Get-Process python` |
 | `Dataset images not found` | Ultralytics resolve `path` theo CWD | Code đã tự sinh data.yaml với path tuyệt đối |
 

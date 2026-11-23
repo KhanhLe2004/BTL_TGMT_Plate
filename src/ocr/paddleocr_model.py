@@ -1,7 +1,8 @@
-"""PaddleOCR PP-OCRv4 — BASELINE (zero-shot, không train).
+"""PaddleOCR — BASELINE (zero-shot, không train).
 
 Dùng pretrained tiếng Việt của PaddleOCR để đọc crop biển số.
-PaddlePaddle trên Windows chạy CPU — đủ nhanh với crop nhỏ (32×128).
+PaddleOCR tự detect nhiều dòng; pipeline chỉ deskew, không ép 1 dòng.
+PaddlePaddle trên Windows chạy CPU.
 """
 from __future__ import annotations
 
@@ -35,7 +36,14 @@ class PaddleOCRModel(BaseOCR):
     def load(self) -> None:
         from paddleocr import PaddleOCR
 
-        kwargs: dict = {"lang": "vi", "use_textline_orientation": False}
+        kwargs: dict = {
+            "lang": "vi",
+            "use_textline_orientation": False,
+            # Tắt doc orientation/unwarping: trên crop biển nhỏ, các model này
+            # có thể tự xoay/uwarp sai và làm đổi hẳn kết quả OCR.
+            "use_doc_orientation_classify": False,
+            "use_doc_unwarping": False,
+        }
         # Cho phép ghi đè model name qua config (PP-OCRv4 mobile)
         cfg_path = Path(self.config_path)
         if cfg_path.exists():
@@ -46,19 +54,28 @@ class PaddleOCRModel(BaseOCR):
         try:
             self._model = PaddleOCR(**kwargs)
         except TypeError:
-            # Fallback cho phiên bản paddleocr khác
-            kwargs.pop("use_textline_orientation", None)
+            # Fallback cho phiên bản paddleocr khác chưa hỗ trợ các cờ mới.
+            for key in (
+                "use_textline_orientation",
+                "use_doc_orientation_classify",
+                "use_doc_unwarping",
+            ):
+                kwargs.pop(key, None)
             self._model = PaddleOCR(**kwargs)
-        log.info("[paddleocr] Đã nạp PP-OCRv4 (pretrained tiếng Việt)")
+        log.info("[paddleocr] Đã nạp PaddleOCR pretrained tiếng Việt (zero-shot)")
 
     def recognize(self, image: np.ndarray, plate_shape: str | None = None) -> OcrResult:
         if not hasattr(self, "_model"):
             self.load()
 
-        # Cùng chuẩn hoá 1 dòng như CRNN/VietOCR (công bằng khi so sánh)
-        from src.ocr.preprocess import to_single_line
+        # PaddleOCR có detector dòng riêng: giữ nguyên ảnh 2 dòng sau khi
+        # deskew, KHÔNG ép thành 1 dòng (ép sẽ làm mất dòng trên).
+        from src.ocr.preprocess import deskew_plate, upscale_for_ocr
 
-        image = to_single_line(image, plate_shape)
+        image = deskew_plate(image)
+        # Ảnh crop nhỏ (biển ở xa) làm PaddleOCR không detect được dòng;
+        # phóng to trước khi đưa vào pipeline OCR.
+        image = upscale_for_ocr(image, min_side=480, min_scale=2.0, max_scale=4.0)
 
         t0 = time.perf_counter()
         try:
@@ -76,21 +93,41 @@ class PaddleOCRModel(BaseOCR):
         return OcrResult(text=text, confidence=conf, char_confidences=char_confs, time_ms=time_ms)
 
     @staticmethod
-    def _parse_result(results) -> tuple[str, float, list[float]]:
+    def _line_top_y(box) -> float:
+        """Lấy y-top của box/polygon PaddleOCR để sort dòng trên → dưới."""
+        try:
+            arr = np.asarray(box, dtype=float)
+            if arr.ndim == 1 and arr.size >= 4:
+                return float(arr[1])          # [x1, y1, x2, y2]
+            if arr.ndim == 2 and arr.shape[1] >= 2:
+                return float(np.min(arr[:, 1]))  # polygon 4×2
+        except Exception:
+            pass
+        return 0.0
+
+    @classmethod
+    def _parse_result(cls, results) -> tuple[str, float, list[float]]:
         """Parse kết quả PaddleOCR (hỗ trợ cả API 2.x và 3.x)."""
         try:
             first = results[0]
+            texts, scores, boxes = [], [], []
             # API 3.x: Result object (dict-like)
             if isinstance(first, dict) or hasattr(first, "keys"):
-                texts = first.get("rec_texts", [])
-                scores = first.get("rec_scores", [])
-            # API 3.x kiểu khác: list of Result
+                texts = list(first.get("rec_texts", []))
+                scores = list(first.get("rec_scores", []))
+                raw_boxes = first.get("rec_boxes")
+                if raw_boxes is None or len(raw_boxes) == 0:
+                    raw_boxes = first.get("rec_polys", [])
+                boxes = list(raw_boxes) if raw_boxes is not None else []
+            # API 3.x kiểu khác: Result có .json
             elif hasattr(first, "json"):
                 data = first.json.get("res", {})
-                texts = data.get("rec_texts", [])
-                scores = data.get("rec_scores", [])
-            else:
-                texts, scores = [], []
+                texts = list(data.get("rec_texts", []))
+                scores = list(data.get("rec_scores", []))
+                raw_boxes = data.get("rec_boxes")
+                if raw_boxes is None or len(raw_boxes) == 0:
+                    raw_boxes = data.get("rec_polys", [])
+                boxes = list(raw_boxes) if raw_boxes is not None else []
             # API 2.x: results[0] = [[[box], (text, score)], ...]
             if not texts:
                 for item in results:
@@ -99,20 +136,39 @@ class PaddleOCRModel(BaseOCR):
                             if isinstance(rec, (list, tuple)) and len(rec) >= 2 and isinstance(rec[1], (list, tuple)):
                                 texts.append(str(rec[1][0]))
                                 scores.append(float(rec[1][1]))
+                                boxes.append(rec[0] if rec and isinstance(rec[0], (list, tuple, np.ndarray)) else None)
         except Exception:
-            texts, scores = [], []
+            texts, scores, boxes = [], [], []
 
         if not texts:
             return "", 0.0, []
 
-        # Ghép TẤT CẢ dòng theo thứ tự đọc (biển 2 dòng: row1 + row2)
-        text = "".join(str(t) for t in texts)
-        confs = [float(s) for s in scores] if scores else []
-        avg_conf = sum(confs) / len(confs) if confs else 0.0
-        # Confidence từng kí tự: xấp xỉ conf trung bình của dòng chứa kí tự đó
+        # Bỏ dòng confidence thấp; sort dòng trên → dưới (Paddle có thể trả
+        # dòng dưới trước, làm ghép sai thứ tự).
+        confs = [float(s) for s in scores] if scores else [1.0] * len(texts)
+        items = []
+        for i, (t, s) in enumerate(zip(texts, confs)):
+            text = str(t)
+            if float(s) < 0.25:
+                continue
+            # Bỏ logo/chữ không chứa số (HONDA, YAMAHA...) — dòng biển số
+            # luôn có ít nhất một chữ số.
+            if not any(ch.isdigit() for ch in text):
+                continue
+            box = boxes[i] if i < len(boxes) else None
+            items.append((cls._line_top_y(box), text, float(s)))
+        if not items:
+            return "", 0.0, []
+
+        if any(box is not None for box in boxes):
+            items.sort(key=lambda x: x[0])
+
+        text = "".join(t for _, t, _ in items)
+        pair_confs = [s for _, _, s in items]
+        avg_conf = sum(pair_confs) / len(pair_confs)
         char_confs: list[float] = []
-        for t, s in zip(texts, (confs or [avg_conf] * len(texts))):
-            char_confs.extend([float(s)] * len(str(t)))
+        for _, t, s in items:
+            char_confs.extend([s] * len(t))
         return text, avg_conf, char_confs
 
     def unload(self) -> None:

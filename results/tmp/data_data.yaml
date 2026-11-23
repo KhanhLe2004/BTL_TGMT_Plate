@@ -1,6 +1,0 @@
-names:
-  0: license_plate
-path: D:\TGMT\Code\BTL_Plate\dataset\detection_dataset
-test: images/test
-train: images/train
-val: images/val

@@ -81,7 +81,7 @@ def create_step_grid(
         row_imgs.append(cv2.hconcat(row))
     grid = _concat_rows(row_imgs)
 
-    ensure_dir(out_path)
+    ensure_dir(Path(out_path).parent)
     _save_png(out_path, grid)
     return grid
 
@@ -112,7 +112,7 @@ def create_compare_grid(
         row_imgs.append(cv2.hconcat(row))
     grid = _concat_rows(row_imgs)
 
-    ensure_dir(out_path)
+    ensure_dir(Path(out_path).parent)
     _save_png(out_path, grid)
     return grid
 

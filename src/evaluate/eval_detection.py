@@ -81,35 +81,44 @@ def evaluate_detector(key: str, files: list, gts: list, conf_thresh: float = 0.2
         times.append(time.perf_counter() - t0)
         preds.append(boxes)
 
-    # Warm-up GPU trước khi đo FPS
+    # Warm-up GPU trước khi đo FPS; đo trên toàn bộ test set (không hard-code 30).
     image = imread_unicode(files[0])
     for _ in range(3):
         detector.detect(image, conf_thresh=0.05)
     t0 = time.perf_counter()
-    for f in files[:30]:
+    timed = 0
+    for f in files:
         detector.detect(imread_unicode(f), conf_thresh=conf_thresh)
-    fps = 30 / (time.perf_counter() - t0)
+        timed += 1
+    fps = timed / (time.perf_counter() - t0)
 
     map50 = compute_map(preds, gts, iou_thresh=0.5, conf_thresh=0.05)
     map75 = compute_map(preds, gts, iou_thresh=0.75, conf_thresh=0.05)
+    # COCO-style mAP@0.5:0.95 (11-point AP ở từng ngưỡng IoU).
+    map5095 = float(np.mean([
+        compute_map(preds, gts, iou_thresh=t, conf_thresh=0.05)["mAP"]
+        for t in np.arange(0.5, 1.0, 0.05)
+    ]))
     pr = compute_pr_at_conf(preds, gts, iou_thresh=0.5, conf_thresh=conf_thresh)
 
     result = {
         "model": key,
         "mAP50": map50["mAP"],
         "mAP75": map75["mAP"],
+        "mAP50_95": map5095,
         "precision": pr["precision"],
         "recall": pr["recall"],
         "fps": round(float(fps), 2),
         "avg_time_ms": round(float(np.mean(times)) * 1000, 2),
         "n_images": len(files),
-        "n_gt": map50["n_gt"],
-        "tp": map50["tp"],
-        "fp": map50["fp"],
+        "n_gt": pr["n_gt"],
+        "tp": pr["tp"],
+        "fp": pr["fp"],
     }
     log.info(
-        "%s: mAP@0.5=%.4f mAP@0.75=%.4f P=%.4f R=%.4f FPS=%.1f",
-        key, result["mAP50"], result["mAP75"], result["precision"], result["recall"], result["fps"],
+        "%s: mAP@0.5=%.4f mAP@0.5:0.95=%.4f mAP@0.75=%.4f P=%.4f R=%.4f FPS=%.1f",
+        key, result["mAP50"], result["mAP50_95"], result["mAP75"], result["precision"],
+        result["recall"], result["fps"],
     )
     detector.unload()
     return result

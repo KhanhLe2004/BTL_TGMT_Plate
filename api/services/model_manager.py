@@ -31,24 +31,33 @@ class _LruPool:
         self.capacity = capacity
         self._items: OrderedDict[str, object] = OrderedDict()
         self._lock = threading.Lock()
+        self._load_lock = threading.Lock()
 
     def get(self, name: str, registry: dict) -> object:
         with self._lock:
             if name in self._items:
                 self._items.move_to_end(name)
                 return self._items[name]
-        model = _instantiate(registry, name)
-        model.load()
-        with self._lock:
-            self._items[name] = model
-            while len(self._items) > self.capacity:
-                evict_name, evict_model = self._items.popitem(last=False)
-                log.info("Evict %s (LRU) để giải phóng VRAM", evict_name)
-                try:
-                    evict_model.unload()
-                except Exception:
-                    pass
-        return model
+
+        # Chỉ 1 thread được load 1 model tại một thời điểm; re-check sau khi
+        # lấy lock để hai request đồng thời không load trùng model.
+        with self._load_lock:
+            with self._lock:
+                if name in self._items:
+                    self._items.move_to_end(name)
+                    return self._items[name]
+            model = _instantiate(registry, name)
+            model.load()
+            with self._lock:
+                self._items[name] = model
+                while len(self._items) > self.capacity:
+                    evict_name, evict_model = self._items.popitem(last=False)
+                    log.info("Evict %s (LRU) để giải phóng VRAM", evict_name)
+                    try:
+                        evict_model.unload()
+                    except Exception:
+                        pass
+            return model
 
     def unload_all(self) -> None:
         with self._lock:
@@ -78,6 +87,8 @@ class ModelManager:
     def _init(self) -> None:
         self.detector_pool = _LruPool(MAX_DETECTORS_LOADED)
         self.ocr_pool = _LruPool(MAX_OCR_LOADED)
+        # Serialize inference để LRU không unload model đang được request khác dùng.
+        self.inference_lock = threading.RLock()
 
     # ---------- API ----------
     def get_detector(self, name: str):

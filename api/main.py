@@ -60,5 +60,7 @@ def root() -> dict:
     }
 
 
-# Serve ảnh kết quả + biểu đồ đánh giá cho frontend
+# Serve ảnh kết quả + biểu đồ đánh giá cho frontend.
+# Tạo thư mục trước khi mount để app vẫn start được trên clone mới (results/ gitignored).
+RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/results", StaticFiles(directory=str(RESULTS_DIR)), name="results")

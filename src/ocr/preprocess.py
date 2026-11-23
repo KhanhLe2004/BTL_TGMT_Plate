@@ -11,7 +11,83 @@ from __future__ import annotations
 import cv2
 import numpy as np
 
-from src.ocr.postprocess import PLATE_SHAPE_WIDE_RATIO
+from src.ocr.postprocess import PLATE_SHAPE_WIDE_RATIO, shape_from_ratio
+
+
+def deskew_plate(
+    image: np.ndarray,
+    min_angle: float = 5.0,
+    max_angle: float = 40.0,
+) -> np.ndarray:
+    """Chỉnh thẳng biển bị nghiêng bằng minAreaRect trên vùng biển sáng.
+
+    Chỉ xoay khi:
+      - ảnh đủ lớn (min cạnh >= 96px) — crop nhỏ có góc rất nhiễu;
+      - góc nghiêng nằm trong [min_angle, max_angle].
+
+    Hàm idempotent: ảnh đã thẳng (góc < min_angle) được trả nguyên.
+    """
+    if image is None or not isinstance(image, np.ndarray) or image.size == 0:
+        return image
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if image.ndim == 3 else image
+    h, w = gray.shape[:2]
+    if min(h, w) < 96:
+        return image
+    try:
+        _, th = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+        th = cv2.morphologyEx(th, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+        cnts, _ = cv2.findContours(th, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    except Exception:
+        return image
+    if not cnts:
+        return image
+    best = max(cnts, key=cv2.contourArea)
+    if cv2.contourArea(best) < 0.10 * w * h:
+        return image
+
+    (cx, cy), _, angle = cv2.minAreaRect(best)
+    # Chuẩn hoá góc về [-45, 45]. minAreaRect trả angle trong [0, 90)
+    # (hoặc [-90, 0) tuỳ phiên bản OpenCV).
+    a = float(angle)
+    if a > 45:
+        a -= 90
+    if a < -45:
+        a += 90
+    if abs(a) < min_angle or abs(a) > max_angle:
+        return image
+
+    m = cv2.getRotationMatrix2D((cx, cy), a, 1.0)
+    cos, sin = abs(m[0, 0]), abs(m[0, 1])
+    nw, nh = int(h * sin + w * cos), int(h * cos + w * sin)
+    m[0, 2] += nw / 2 - cx
+    m[1, 2] += nh / 2 - cy
+    return cv2.warpAffine(
+        image, m, (nw, nh),
+        flags=cv2.INTER_CUBIC,
+        borderMode=cv2.BORDER_REPLICATE,
+    )
+
+
+def upscale_for_ocr(
+    image: np.ndarray,
+    min_side: int = 480,
+    min_scale: float = 2.0,
+    max_scale: float = 4.0,
+) -> np.ndarray:
+    """Phóng to crop nhỏ trước OCR (PaddleOCR detector cần text đủ lớn).
+
+    CRNN/VietOCR tự resize về 32×128 nên không cần dùng hàm này.
+    """
+    if image is None or not isinstance(image, np.ndarray) or image.size == 0:
+        return image
+    h, w = image.shape[:2]
+    short = min(h, w)
+    if short >= min_side:
+        return image
+    scale = min(max_scale, max(min_scale, min_side / max(short, 1)))
+    return cv2.resize(
+        image, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC
+    )
 
 
 def is_wide_plate(image: np.ndarray) -> bool:
@@ -27,8 +103,12 @@ def measure_plate_ratio(image: np.ndarray) -> float:
     tỉ lệ box dễ tách dòng sai. Tìm khung biển (vùng sáng lớn nhất) để đo.
     Fallback: tỉ lệ crop nếu không tìm thấy khung rõ ràng.
     """
+    if image is None or not isinstance(image, np.ndarray) or image.size == 0:
+        return 1.0
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if image.ndim == 3 else image
     h, w = gray.shape[:2]
+    if h == 0 or w == 0:
+        return 1.0
     crop_ratio = w / max(h, 1)
     try:
         _, th = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
@@ -48,14 +128,50 @@ def measure_plate_ratio(image: np.ndarray) -> float:
     return crop_ratio
 
 
+def shape_from_crop(image: np.ndarray) -> str:
+    """Hình dạng biển từ chính crop OCR (nguồn duy nhất cho train/eval/inference).
+
+    Dùng cùng phép đo với pipeline web (`measure_plate_ratio`) để tránh
+    tình trạng training tách dòng khác inference.
+    """
+    return shape_from_ratio(measure_plate_ratio(image))
+
+
 def split_two_rows(image: np.ndarray) -> np.ndarray:
     """Tách biển 2 dòng thành 2 nửa trên/dưới, ghép ngang thành 1 dòng.
 
-    Input: ảnh biển 2 dòng (H×W) — nửa trên = dòng 1, nửa dưới = dòng 2.
-    Output: ảnh (H/2 × 2W) chứa dòng 1 bên trái, dòng 2 bên phải.
+    Ưu tiên tìm KHE TRỐNG thật gần giữa ảnh bằng horizontal projection;
+    fallback về h//2 nếu không có khe rõ (tránh cắt vào chữ).
     """
     h = image.shape[0]
+    if h < 8:
+        return image
     mid = h // 2
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if image.ndim == 3 else image
+    try:
+        _, th = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+        proj = (th > 0).sum(axis=1)
+        lo, hi = int(h * 0.30), int(h * 0.70)
+        if hi - lo >= 2:
+            # Tìm run toàn số 0 dài nhất quanh giữa; chọn tâm run đó.
+            best_start = best_len = -1
+            cur_start = -1
+            for y in range(lo, hi):
+                if proj[y] == 0:
+                    if cur_start < 0:
+                        cur_start = y
+                else:
+                    if cur_start >= 0:
+                        if y - cur_start > best_len:
+                            best_len, best_start = y - cur_start, cur_start
+                        cur_start = -1
+            if cur_start >= 0 and hi - cur_start > best_len:
+                best_len, best_start = hi - cur_start, cur_start
+            if best_len >= 2:
+                mid = best_start + best_len // 2
+    except Exception:
+        mid = h // 2
+
     top = image[:mid]
     bottom = image[mid:]
     if top.shape[0] == 0 or bottom.shape[0] == 0:
@@ -110,25 +226,4 @@ def count_row_chars(image: np.ndarray) -> tuple[int, int]:
     return _count(top), _count(bottom)
 
 
-def load_bbox_shape_map(det_labels_dir) -> dict[str, str]:
-    """Map tên crop OCR (xe_XXXX_pN.jpg) → hình dạng biển từ bbox detection gốc.
 
-    Dùng cho dataset train: chính xác hơn tỉ lệ crop (crop bị pad khi tạo).
-    """
-    from pathlib import Path
-
-    from src.ocr.postprocess import shape_from_ratio
-
-    shapes: dict[str, str] = {}
-    det_labels_dir = Path(det_labels_dir)
-    for lbl in det_labels_dir.glob("*/*.txt"):
-        if lbl.name == "classes.txt":
-            continue
-        with open(lbl, encoding="utf-8") as f:
-            lines = [l for l in f if l.strip()]
-        for i, line in enumerate(lines):
-            parts = line.split()
-            if len(parts) >= 5:
-                w, h = float(parts[3]), float(parts[4])
-                shapes[f"{lbl.stem}_p{i}.jpg"] = shape_from_ratio(w / max(h, 1e-9))
-    return shapes

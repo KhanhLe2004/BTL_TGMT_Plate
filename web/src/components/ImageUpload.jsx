@@ -18,13 +18,13 @@ const PLATE_TYPE_STYLES = {
   unknown: "bg-slate-500",
 };
 
-export default function ImageUpload({ onSelect }) {
+export default function ImageUpload({ onSelect, disabled = false }) {
   const inputRef = useRef(null);
   const [preview, setPreview] = useState(null);
   const [dragging, setDragging] = useState(false);
 
   const handleFile = (file) => {
-    if (!file || !file.type.startsWith("image/")) return;
+    if (disabled || !file || !file.type.startsWith("image/")) return;
     setPreview(URL.createObjectURL(file));
     onSelect?.(file);
   };
@@ -32,10 +32,10 @@ export default function ImageUpload({ onSelect }) {
   return (
     <div>
       <div
-        onClick={() => inputRef.current?.click()}
+        onClick={() => !disabled && inputRef.current?.click()}
         onDragOver={(e) => {
           e.preventDefault();
-          setDragging(true);
+          if (!disabled) setDragging(true);
         }}
         onDragLeave={() => setDragging(false)}
         onDrop={(e) => {
@@ -43,7 +43,8 @@ export default function ImageUpload({ onSelect }) {
           setDragging(false);
           handleFile(e.dataTransfer.files?.[0]);
         }}
-        className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-8 transition
+        className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-8 transition
+          ${disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"}
           ${dragging ? "border-primary-400 bg-dark-600" : "border-dark-500 bg-dark-700 hover:border-primary-500"}`}
       >
         <span className="text-4xl">🖼️</span>
@@ -54,6 +55,7 @@ export default function ImageUpload({ onSelect }) {
         ref={inputRef}
         type="file"
         accept="image/*"
+        disabled={disabled}
         className="hidden"
         onChange={(e) => handleFile(e.target.files?.[0])}
       />

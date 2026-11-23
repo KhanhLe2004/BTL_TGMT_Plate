@@ -1,6 +1,7 @@
 # ============================================================
-# BASELINE (OCR): PaddleOCR PP-OCRv4 — zero-shot, không train
-# Cấu hình model name (có thể đổi sang PP-OCRv5_mobile...)
+# BASELINE (OCR): PaddleOCR — zero-shot, không train
+# Có thể pin text_detection_model_name / text_recognition_model_name
+# (ví dụ PP-OCRv4_mobile_* hoặc PP-OCRv6_medium_*) nếu cần cố định version.
 # ============================================================
 
 paddleocr:
@@ -8,7 +9,11 @@ paddleocr:
   # Tắt oneDNN/MKL-DNN: lỗi "ConvertPirAttribute2RuntimeAttribute not support"
   # trên Windows với PaddlePaddle 3.3.x
   enable_mkldnn: false
+  # Crop nhỏ được upscale trước khi detect (xem src/ocr/preprocess.py).
+  # Có thể chỉnh min_side trong PaddleOCRModel.recognize nếu cần.
   # text_detection_model_name: PP-OCRv4_mobile_det
   # text_recognition_model_name: PP-OCRv4_mobile_rec
   use_textline_orientation: false
-  # use_doc_orientation_classify: false
+  # Crop biển nhỏ: tắt doc-orientation/unwarping để tránh tự xoay sai.
+  use_doc_orientation_classify: false
+  use_doc_unwarping: false

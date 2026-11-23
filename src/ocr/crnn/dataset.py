@@ -9,8 +9,8 @@ import torch
 from torch.utils.data import DataLoader, Dataset
 
 from src.data.ocr_labels import read_ocr_labels
-from src.ocr.preprocess import load_bbox_shape_map, split_two_rows
-from src.utils.common import PROJECT_ROOT, imread_unicode, resize_pad
+from src.ocr.preprocess import deskew_plate, shape_from_crop, split_two_rows
+from src.utils.common import imread_unicode, resize_pad
 from src.utils.logger import get_logger
 
 log = get_logger(__name__)
@@ -35,8 +35,8 @@ class OCRDataset(Dataset):
         self.char2idx = {c: i + 1 for i, c in enumerate(charset)}  # blank=0
         self.img_h, self.img_w = img_size
         self.augment = augment
-        # Hình dạng thật của biển từ bbox detection gốc (chính xác hơn crop)
-        self.shape_map = load_bbox_shape_map(PROJECT_ROOT / "dataset" / "detection_dataset" / "labels")
+        # Cache shape theo từng crop: dùng cùng phép đo với pipeline inference.
+        self._shape_cache: dict[str, str] = {}
         log.info("[crnn] Dataset %s: %d mẫu (augment=%s)", Path(labels_path).name, len(self.labels), augment)
 
     def __len__(self) -> int:
@@ -44,9 +44,13 @@ class OCRDataset(Dataset):
 
     def __getitem__(self, idx: int):
         img_path, text = self.labels[idx]
-        image = imread_unicode(img_path)
+        image = deskew_plate(imread_unicode(img_path))
+        shape = self._shape_cache.get(img_path.name)
+        if shape is None:
+            shape = shape_from_crop(image)
+            self._shape_cache[img_path.name] = shape
         # Biển 2 dòng → tách + ghép ngang thành 1 dòng (đúng thứ tự nhãn)
-        if self.shape_map.get(img_path.name) != "wide":
+        if shape != "wide":
             image = split_two_rows(image)
         gray = image if image.ndim == 2 else cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
         resized = resize_pad(gray, (self.img_h, self.img_w))

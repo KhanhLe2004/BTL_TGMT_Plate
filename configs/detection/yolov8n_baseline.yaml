@@ -18,6 +18,8 @@ train:
   device: 0                    # cuda:0
   optimizer: auto
   lr0: 0.01                    # mặc định ultralytics
+  seed: 42
+  deterministic: true
   augment: default             # mặc định: mosaic 1.0, hsv...
 
 # Đường dẫn lưu log train

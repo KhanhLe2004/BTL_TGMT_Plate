@@ -4,11 +4,14 @@ import { getHistory } from "../api.js";
 export default function HistoryTable({ refreshKey }) {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     setLoading(true);
+    setError(null);
     getHistory(100)
       .then(setRows)
+      .catch((e) => setError(e.response?.data?.detail || e.message))
       .finally(() => setLoading(false));
   }, [refreshKey]);
 
@@ -47,6 +50,10 @@ export default function HistoryTable({ refreshKey }) {
       </div>
       {loading ? (
         <p className="text-sm text-slate-400">Đang tải...</p>
+      ) : error ? (
+        <p className="rounded-lg bg-red-500/10 p-3 text-sm text-red-400">
+          Không tải được lịch sử: {error}
+        </p>
       ) : rows.length === 0 ? (
         <p className="text-sm text-slate-400">Chưa có dự đoán nào — thử trang Test nhé!</p>
       ) : (

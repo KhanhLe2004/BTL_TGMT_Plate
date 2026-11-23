@@ -1,23 +1,18 @@
 """POST /api/predict — nhận diện biển số từ 1 ảnh upload."""
 from __future__ import annotations
 
-import cv2
-import numpy as np
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
 from api.database import insert_prediction
 from api.schemas import PredictResponse
 from api.services.inference import predict_image
+from api.services.uploads import read_image_upload
 
 router = APIRouter(tags=["predict"])
 
 
-def _read_image(file: UploadFile) -> np.ndarray:
-    data = np.frombuffer(file.file.read(), dtype=np.uint8)
-    img = cv2.imdecode(data, cv2.IMREAD_COLOR)
-    if img is None:
-        raise HTTPException(status_code=400, detail="Không đọc được file ảnh (hỗ trợ jpg/png)")
-    return img
+def _read_image(file: UploadFile):
+    return read_image_upload(file)
 
 
 @router.post("/api/predict", response_model=PredictResponse)

@@ -47,12 +47,18 @@ class ResNet50FPN(nn.Module):
             nn.Conv2d(fpn_channels, fpn_channels, 3, stride=2, padding=1),
         )
 
-        # Khởi tạo tham số mới
-        for m in self.modules():
-            if isinstance(m, nn.Conv2d):
-                nn.init.kaiming_normal_(m.weight, mode="fan_out", nonlinearity="relu")
-                if m.bias is not None:
-                    nn.init.zeros_(m.bias)
+        # Chỉ khởi tạo các lớp MỚI. Không đụng stem/layer1-4 vừa load ImageNet.
+        new_layers = [
+            self.lat3, self.lat4, self.lat5,
+            self.smooth3, self.smooth4, self.smooth5,
+            self.p6, self.p7,
+        ]
+        for root in new_layers:
+            for m in root.modules():
+                if isinstance(m, nn.Conv2d):
+                    nn.init.kaiming_normal_(m.weight, mode="fan_out", nonlinearity="relu")
+                    if m.bias is not None:
+                        nn.init.zeros_(m.bias)
 
     def forward(self, x: torch.Tensor) -> OrderedDict[str, torch.Tensor]:
         c1 = self.stem(x)

@@ -2,7 +2,7 @@
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.ocr import postprocess as pp
 
@@ -234,3 +234,22 @@ def test_garbage_fallback():
     info = pp.parse_plate("XYZ")
     assert not info.is_valid
     assert info.formatted == "XYZ"
+
+
+def test_diplomatic_qt_not_confused_with_zero():
+    info = pp.parse_plate("29506QT15")
+    assert info.plate_type == pp.PLATE_TYPE_DIPLOMATIC
+    assert info.formatted == "29-506-QT-15"
+
+
+def test_special_car_series_4_digit_tail():
+    info = pp.parse_plate("29LD1234")
+    assert info.plate_type == pp.PLATE_TYPE_CAR
+    assert info.formatted == "29LD-1234"
+
+
+def test_repair_shape_conflict_car_a():
+    # carA là dải ô tô 2 dòng; đọc dư 1 ký tự phải được sửa về ô tô.
+    out, note = pp.repair_shape_conflict("59H693319", [0.4] * 9, "carA")
+    assert out != "59H693319"
+    assert note

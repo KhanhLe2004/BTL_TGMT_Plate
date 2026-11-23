@@ -30,9 +30,6 @@ scikit-image
 
 # ---------- Visualization / analysis ----------
 matplotlib
-seaborn
-pandas
-scikit-learn
 
 # ---------- Backend FastAPI ----------
 fastapi
@@ -40,7 +37,6 @@ uvicorn[standard]
 python-multipart
 
 # ---------- Utils ----------
-tqdm
 gdown
 
 # ---------- Tests ----------

@@ -53,11 +53,12 @@ class RetinaNet(nn.Module):
         )
 
     @classmethod
-    def from_config(cls, cfg: dict) -> "RetinaNet":
+    def from_config(cls, cfg: dict, backbone_pretrained: bool | None = None) -> "RetinaNet":
         m_cfg, a_cfg, i_cfg = cfg["model"], cfg["anchors"], cfg["inference"]
+        pretrained = m_cfg["pretrained"] if backbone_pretrained is None else backbone_pretrained
         return cls(
             num_classes=m_cfg["num_classes"],
-            backbone_pretrained=m_cfg["pretrained"],
+            backbone_pretrained=pretrained,
             anchor_sizes=a_cfg["sizes"],
             anchor_ratios=a_cfg["aspect_ratios"],
             anchor_scales=a_cfg["scales"],
@@ -271,7 +272,8 @@ class RetinaNetDetector(BaseDetector):
         cfg = load_yaml(self.config_path)
         self.cfg = cfg
         self.img_size = cfg["train"]["imgsz"]
-        model = RetinaNet.from_config(cfg)
+        # Checkpoint đã có đủ trọng số; không cần tải ImageNet lần nữa.
+        model = RetinaNet.from_config(cfg, backbone_pretrained=False)
         ckpt = torch.load(self.weights_path, map_location="cpu", weights_only=True)
         model.load_state_dict(ckpt["model"])
         model.to(self.device).eval()

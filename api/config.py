@@ -14,12 +14,20 @@ CONFIGS_DIR = PROJECT_ROOT / "configs"
 RESULTS_DIR = PROJECT_ROOT / "results"
 WEB_OUTPUT_DIR = RESULTS_DIR / "web"
 
-# DB SQLite
-DB_PATH = PROJECT_ROOT / "results" / "history.db"
+# DB SQLite: để ngoài results/ để không bị mount tĩnh /results làm lộ dữ liệu.
+DATA_DIR = PROJECT_ROOT / "data"
+DB_PATH = DATA_DIR / "history.db"
+
+# Giới hạn upload (tránh OOM/zip bomb trên demo công khai)
+MAX_IMAGE_BYTES = 10 * 1024 * 1024          # 10 MB
+MAX_IMAGE_PIXELS = 25_000_000               # ~25 MP
+MAX_ZIP_BYTES = 100 * 1024 * 1024           # 100 MB
+MAX_ZIP_ENTRIES = 50
+MAX_ZIP_UNCOMPRESSED = 250 * 1024 * 1024    # 250 MB
 
 # Model manager: số model tối đa giữ trong VRAM cùng lúc (6GB VRAM)
 MAX_DETECTORS_LOADED = 2
-MAX_OCR_LOADED = 2
+MAX_OCR_LOADED = 3   # /api/compare chạy 3 OCR; giữ đủ để không reload liên tục
 
 # Đăng kí mô hình: tên → (module, class, weights, config)
 DETECTOR_REGISTRY = {

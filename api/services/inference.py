@@ -40,16 +40,20 @@ def predict_image(image: np.ndarray, detector_name: str, ocr_name: str) -> tuple
     """Chạy pipeline, lưu ảnh annotated + ảnh crop từng biển, trả (response_json, annotated_img)."""
     from api.services.model_manager import model_manager
 
-    detector = model_manager.get_detector(detector_name)
-    ocr = model_manager.get_ocr(ocr_name)
-
-    result = run_pipeline(image, detector, ocr)
+    with model_manager.inference_lock:
+        detector = model_manager.get_detector(detector_name)
+        ocr = model_manager.get_ocr(ocr_name)
+        result = run_pipeline(image, detector, ocr)
     annotated = annotate_result(result)
 
     request_id = uuid.uuid4().hex[:12]
     filename = f"{request_id}_{detector_name}_{ocr_name}.jpg"
     out_path = WEB_OUTPUT_DIR / filename
     imwrite_unicode(out_path, annotated)
+
+    # Ảnh gốc (không vẽ) để frontend overlay box SVG mà không bị vẽ 2 lần.
+    original_name = f"{request_id}_original.jpg"
+    imwrite_unicode(WEB_OUTPUT_DIR / original_name, image)
 
     # Lưu ảnh CROP từng biển để hiển thị chi tiết trên web
     plates = plates_to_dicts(result)
@@ -72,5 +76,6 @@ def predict_image(image: np.ndarray, detector_name: str, ocr_name: str) -> tuple
         "ocr_time_ms": round(result.ocr_time_ms, 2),
         "total_time_ms": round(result.total_time_ms, 2),
         "annotated_image": f"/results/web/{filename}",
+        "original_image": f"/results/web/{original_name}",
     }
     return response, annotated

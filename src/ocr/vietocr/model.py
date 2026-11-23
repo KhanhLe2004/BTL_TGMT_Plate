@@ -13,7 +13,7 @@ import torch
 import torch.nn.functional as F
 
 from src.ocr.base import BaseOCR, OcrResult
-from src.ocr.preprocess import to_single_line
+from src.ocr.preprocess import deskew_plate, to_single_line
 from src.utils.common import PROJECT_ROOT, load_yaml, resize_pad
 from src.utils.logger import get_logger
 
@@ -103,19 +103,14 @@ class VietOCRModel(BaseOCR):
 
         model, vocab = build_model(cfg, self.device)
         weights = Path(self.weights_path)
-        if weights.exists():
-            ckpt = torch.load(weights, map_location="cpu", weights_only=True)
-            model.load_state_dict(ckpt["model"])
-            log.info("[vietocr] Đã nạp checkpoint fine-tune: %s", self.weights_path)
-        else:
-            # Fallback: pretrained zero-shot (CHỈ đúng khi chưa train)
-            log.warning(
-                "[vietocr] ⚠ KHÔNG tìm thấy checkpoint '%s' — dùng pretrained zero-shot "
-                "(lớp phân loại 36 ký tự sẽ random, kết quả kém)!",
-                self.weights_path,
+        if not weights.exists():
+            raise FileNotFoundError(
+                f"Không tìm thấy checkpoint VietOCR: {weights}. "
+                "Train trước: python training/train_ocr_vietocr.py"
             )
-            pretrained = download_pretrained()
-            load_weights_strict_false(model, pretrained, self.device)
+        ckpt = torch.load(weights, map_location="cpu", weights_only=True)
+        model.load_state_dict(ckpt["model"])
+        log.info("[vietocr] Đã nạp checkpoint fine-tune: %s", self.weights_path)
         model.eval()
         self._model, self.vocab = model, vocab
 
@@ -123,7 +118,8 @@ class VietOCRModel(BaseOCR):
         if not hasattr(self, "_model"):
             self.load()
 
-        # Biển 2 dòng (vuông) → tách + ghép ngang thành 1 dòng
+        # Chỉnh thẳng biển nghiêng rồi mới tách dòng.
+        image = deskew_plate(image)
         image = to_single_line(image, plate_shape)
 
         # BGR → RGB, resize giữ tỉ lệ + pad trắng (32×128), chuẩn hoá /255

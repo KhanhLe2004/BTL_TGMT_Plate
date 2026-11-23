@@ -26,6 +26,7 @@ train:
   focal_alpha: 0.25
   focal_gamma: 2.0
   device: cuda
+  seed: 42
 
 inference:
   score_thresh: 0.05

@@ -20,7 +20,7 @@ function SampleGallery({ title, images }) {
   );
 }
 
-export default function TestPage({ onPredicted }) {
+export default function TestPage() {
   const [models, setModels] = useState(null);
   const [samples, setSamples] = useState(null);
   const [file, setFile] = useState(null);
@@ -31,14 +31,16 @@ export default function TestPage({ onPredicted }) {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    getModels().then((m) => {
-      setModels(m);
-      // Ưu tiên model tốt nhất đã train sẵn
-      const d = m.detectors.find((x) => x.name === "yolov11s" && x.ready) || m.detectors.find((x) => x.ready);
-      const o = m.ocr.find((x) => x.name === "vietocr" && x.ready) || m.ocr.find((x) => x.ready);
-      if (d) setDetector(d.name);
-      if (o) setOcr(o.name);
-    });
+    getModels()
+      .then((m) => {
+        setModels(m);
+        // Ưu tiên model tốt nhất đã train sẵn
+        const d = m.detectors.find((x) => x.name === "yolov11s" && x.ready) || m.detectors.find((x) => x.ready);
+        const o = m.ocr.find((x) => x.name === "vietocr" && x.ready) || m.ocr.find((x) => x.ready);
+        if (d) setDetector(d.name);
+        if (o) setOcr(o.name);
+      })
+      .catch((e) => setError(e.response?.data?.detail || "Không tải được danh sách model — kiểm tra API."));
     getSamples().then(setSamples).catch(() => {});
   }, []);
 
@@ -50,7 +52,6 @@ export default function TestPage({ onPredicted }) {
     try {
       const data = await predict(file, detector, ocr);
       setResult(data);
-      onPredicted?.();
     } catch (e) {
       setError(e.response?.data?.detail || e.message);
     } finally {
@@ -62,8 +63,8 @@ export default function TestPage({ onPredicted }) {
     <div className="space-y-6">
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-4">
-          <ImageUpload onSelect={setFile} />
-          <ModelSelector models={models} detector={detector} ocr={ocr} onDetector={setDetector} onOcr={setOcr} />
+          <ImageUpload onSelect={setFile} disabled={loading} />
+          <ModelSelector models={models} detector={detector} ocr={ocr} onDetector={setDetector} onOcr={setOcr} disabled={loading} />
           <button
             onClick={run}
             disabled={loading || !file}
@@ -98,7 +99,7 @@ export default function TestPage({ onPredicted }) {
               <div>
                 <h3 className="mb-2 font-semibold">🖼️ Kết quả ({result.detector} + {result.ocr})</h3>
                 <BBoxOverlay
-                  imageUrl={result.annotated_image}
+                  imageUrl={result.original_image || result.annotated_image}
                   width={result.image_width}
                   height={result.image_height}
                   plates={result.plates}

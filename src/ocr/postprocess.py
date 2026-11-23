@@ -148,7 +148,11 @@ def fix_confusions(text: str) -> str:
       3. Cuối cùng, Đ lẻ (ngoài MĐ/TĐ) → D.
     """
     text = text.upper().strip()
+    # Bảo vệ token ngoại giao QT trước khi Q→0 (Q không có trên biển dân sự,
+    # nhưng QT là sê-ri hợp lệ của biển ngoại giao).
+    text = re.sub(r"QT", "\uE000T", text)
     text = text.translate(CONFUSION_MAP)
+    text = text.replace("\uE000T", "QT")
     text = re.sub(r"^(\d{0,2})MD(?=\d)", lambda m: m.group(1) + "MĐ", text)
     text = re.sub(r"^(\d{0,2})TD(?=\d)", lambda m: m.group(1) + "TĐ", text)
     text = re.sub(r"(?<![MT])Đ", "D", text)
@@ -179,8 +183,9 @@ def parse_plate(raw_text: str, plate_shape: str | None = None) -> PlateInfo:
         raw_text: chuỗi kí tự thô OCR đọc được.
         plate_shape: hình dạng biển số (gỡ NHẬP NHẰNG văn bản):
             - "wide"   = biển rộng 1 dòng  → Ô TÔ
-            - "square" = biển vuông 2 dòng → XE MÁY (cũ 3-4 số)
-            - "tall"   = biển cao 2 dòng   → Ô TÔ 2 dòng (top "30A", bottom "123.45")
+            - "car2row"= biển ô tô 2 dòng
+            - "carA"   = dải nhập nhằng giữa ô tô 2 dòng và xe máy cũ
+            - "square"/"tall"/"motoMid" = biển 2 dòng → XE MÁY cũ
             - None     = không có thông tin ảnh → mặc định Ô TÔ (định dạng chuẩn)
                           kèm ghi chú nhập nhằng.
     """
@@ -247,10 +252,16 @@ def parse_plate(raw_text: str, plate_shape: str | None = None) -> PlateInfo:
 
     m = _RE_MOTO_50CC.fullmatch(cleaned)
     if m:
-        info.plate_type = PLATE_TYPE_MOTO
-        info.formatted = f"{m[1]}{m[2]}-{m[3]}"
+        if m[2] in CAR_SPECIAL_SERIES:
+            # Sê-ri đặc biệt của ô tô (LD/KT/CD...) với đuôi 4 số kiểu cũ.
+            info.plate_type = PLATE_TYPE_CAR
+            info.formatted = f"{m[1]}{m[2]}-{m[3]}"
+            info.note = f"sê-ri ô tô đặc biệt ({m[2]}, đuôi 4 số)"
+        else:
+            info.plate_type = PLATE_TYPE_MOTO
+            info.formatted = f"{m[1]}{m[2]}-{m[3]}"
+            info.note = "xe máy <50cc"
         info.is_valid = True
-        info.note = "xe máy <50cc"
         _check_province(cleaned, info)
         return info
 
@@ -481,7 +492,7 @@ def repair_shape_conflict(
     Returns:
         (text_mới, ghi_chú). Không sửa được → giữ nguyên, ghi chú rỗng.
     """
-    if plate_shape not in ("wide", "car2row"):
+    if plate_shape not in ("wide", "car2row", "carA"):
         return text, ""
     cleaned = normalize_raw(text)
     info = parse_plate(cleaned, plate_shape=plate_shape)

@@ -14,7 +14,7 @@ import torch.nn as nn
 from torch import Tensor
 
 from src.ocr.base import BaseOCR, OcrResult
-from src.ocr.preprocess import to_single_line
+from src.ocr.preprocess import deskew_plate, to_single_line
 from src.utils.common import load_yaml, resize_pad
 from src.utils.logger import get_logger
 
@@ -166,7 +166,8 @@ class CRNNModel(BaseOCR):
         if not hasattr(self, "_model"):
             self.load()
 
-        # Biển 2 dòng (vuông) → tách + ghép ngang thành 1 dòng
+        # Chỉnh thẳng biển nghiêng rồi mới tách dòng.
+        image = deskew_plate(image)
         image = to_single_line(image, plate_shape)
 
         # Grayscale + resize pad
