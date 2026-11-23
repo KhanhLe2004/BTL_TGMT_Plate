@@ -10,10 +10,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from src.ocr.vietocr.model import VietOCRModel
+from src.ocr.vietocr.model import DEFAULT_WEIGHTS, VietOCRModel
 from src.utils.common import imread_unicode
 
-DEFAULT_WEIGHTS = "checkpoints/ocr/vietocr_best.pth"
 
 
 def main() -> None:

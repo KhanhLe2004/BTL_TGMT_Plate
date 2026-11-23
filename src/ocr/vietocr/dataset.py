@@ -1,4 +1,10 @@
-"""Dataset + DataLoader cho VietOCR (RGB 32×128, encode vocab)."""
+"""Dataset + DataLoader cho VietOCR (RGB, H×W, encode vocab).
+
+Sửa so với bản cũ:
+  - KHÔNG deskew (deskew làm hỏng 37% ảnh).
+  - Augmentation mạnh khi train (src/ocr/augment.py).
+  - Sinh cả layout 1 dòng / 2 dòng ghép ngang để train max-confidence.
+"""
 from __future__ import annotations
 
 from pathlib import Path
@@ -8,7 +14,8 @@ import torch
 from torch.utils.data import DataLoader, Dataset
 
 from src.data.ocr_labels import read_ocr_labels
-from src.ocr.preprocess import deskew_plate, shape_from_crop, split_two_rows
+from src.ocr.augment import augment_plate
+from src.ocr.preprocess import shape_from_crop, split_two_rows
 from src.utils.common import imread_unicode, resize_pad
 from src.utils.logger import get_logger
 
@@ -18,32 +25,71 @@ log = get_logger(__name__)
 class VietOCRDataset(Dataset):
     """Crop biển số → tensor RGB (3, H, W) + chuỗi chỉ số vocab ([sos, ..., eos]).
 
-    Biển 2 dòng được tách + ghép ngang thành 1 dòng (khớp thứ tự nhãn).
+    Args:
+        layout:
+            - "auto": train/val — biển 2 dòng thì tách ghép ngang, biển 1 dòng
+              giữ nguyên (giống pipeline đã hội tụ; maxconf chỉ dùng lúc
+              inference để chọn giữa 2 layout).
+            - "none": luôn giữ nguyên ảnh gốc (dùng cho val để so layout).
+            - "split": luôn tách 2 dòng ghép ngang (dùng cho val maxconf).
+            - "heuristic": tách nếu shape != wide.
+        augment: bật augmentation (chỉ train).
     """
 
-    def __init__(self, labels_path: str | Path, vocab, img_size: tuple[int, int] = (32, 128)) -> None:
+    def __init__(
+        self,
+        labels_path: str | Path,
+        vocab,
+        img_size: tuple[int, int] = (32, 256),
+        augment: bool = False,
+        layout: str = "auto",
+        strength: str = "normal",
+    ) -> None:
         self.labels = read_ocr_labels(labels_path)
         self.vocab = vocab
         self.img_h, self.img_w = img_size
+        self.augment = augment
+        self.layout = layout
+        self.strength = strength
         self._shape_cache: dict[str, str] = {}
-        log.info("[vietocr] Dataset %s: %d mẫu", Path(labels_path).name, len(self.labels))
+        log.info(
+            "[vietocr] Dataset %s: %d mẫu | %dx%d | augment=%s | layout=%s",
+            Path(labels_path).name, len(self.labels), self.img_w, self.img_h, augment, layout,
+        )
 
     def __len__(self) -> int:
         return len(self.labels)
 
-    def __getitem__(self, idx: int):
-        img_path, text = self.labels[idx]
-        image = deskew_plate(imread_unicode(img_path))
-        shape = self._shape_cache.get(img_path.name)
+    def _shape(self, path: Path, image: np.ndarray) -> str:
+        key = str(path)
+        shape = self._shape_cache.get(key)
         if shape is None:
             shape = shape_from_crop(image)
-            self._shape_cache[img_path.name] = shape
-        # Biển 2 dòng → tách + ghép ngang thành 1 dòng
-        if shape != "wide":
-            image = split_two_rows(image)
+            self._shape_cache[key] = shape
+        return shape
+
+    def _apply_layout(self, image: np.ndarray, shape: str) -> np.ndarray:
+        if self.layout == "none":
+            return image
+        if self.layout == "split":
+            return split_two_rows(image)
+        if self.layout == "heuristic":
+            return image if shape == "wide" else split_two_rows(image)
+        # auto: luôn dùng layout đã học (split cho 2 dòng). Không train ảnh
+        # 2 dòng nguyên bản vì model pretrained chỉ đọc 1 dòng; maxconf ở
+        # inference vẫn thử cả 2 và chọn confidence cao hơn.
+        return image if shape == "wide" else split_two_rows(image)
+
+    def __getitem__(self, idx: int):
+        img_path, text = self.labels[idx]
+        image = imread_unicode(img_path)
+        shape = self._shape(img_path, image)
+        image = self._apply_layout(image, shape)
+        if self.augment:
+            image = augment_plate(image, strength=self.strength)
+
         rgb = image[..., ::-1]  # BGR → RGB
         resized = resize_pad(rgb, (self.img_h, self.img_w))
-
         tensor = torch.from_numpy(resized.astype(np.float32) / 255.0).permute(2, 0, 1)
         word = self.vocab.encode(text)  # [sos] + ids + [eos]
         return tensor, torch.tensor(word, dtype=torch.long)
@@ -74,10 +120,15 @@ def build_dataloader(
     vocab,
     img_size: tuple[int, int],
     batch: int,
-    workers: int = 2,
+    workers: int = 0,
     shuffle: bool = True,
+    augment: bool = False,
+    layout: str = "auto",
+    strength: str = "normal",
 ) -> DataLoader:
-    ds = VietOCRDataset(labels_path, vocab, img_size)
+    ds = VietOCRDataset(
+        labels_path, vocab, img_size, augment=augment, layout=layout, strength=strength
+    )
     return DataLoader(
         ds,
         batch_size=batch,

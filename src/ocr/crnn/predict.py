@@ -10,10 +10,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from src.ocr.crnn.model import CRNNModel
+from src.ocr.crnn.model import DEFAULT_WEIGHTS, CRNNModel
 from src.utils.common import imread_unicode
 
-DEFAULT_WEIGHTS = "checkpoints/ocr/crnn_best.pth"
 
 
 def main() -> None:

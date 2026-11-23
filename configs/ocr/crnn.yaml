@@ -1,8 +1,13 @@
 # ============================================================
-# FINE-TUNE 1 (OCR): CRNN — TỰ BUILD PyTorch (CNN + BiLSTM + CTC)
+# FINE-TUNE 1 (OCR): CRNN — CNN + BiLSTM + CTC
+#
+# Bản clean:
+#   - KHÔNG deskew
+#   - Backbone VGG19-BN pretrained (lấy từ checkpoint VietOCR đã học biển)
+#   - Input RGB 32×256, augmentation mạnh
+#   - 120 epochs, OneCycleLR, early stopping theo val CER
 # ============================================================
 
-# Charset lấy từ dataset (32 kí tự + blank cho CTC tự thêm trong code)
 charset: "0123456789ABCDEFGHKLMNPRSTUVXYZĐ"
 
 data:
@@ -13,27 +18,46 @@ data:
 model:
   name: crnn
   img_h: 32
-  img_w: 128                    # resize giữ tỉ lệ, pad phải
-  backbone: resnet18            # extractor (pretrained ImageNet)
-  backbone_channels: 512
-  hidden: 256                   # hidden size BiLSTM
+  img_w: 192                    # đủ chỗ cho 9–10 ký tự (T=48)
+  backbone: vgg19_bn            # vgg19_bn | custom
+  backbone_channels: 256
+  pretrained_backbone: checkpoints/ocr/vietocr_best_v1.pth
+  backbone_lr_scale: 0.1
+  rgb: true                     # VGG pretrained dùng RGB
+  hidden: 256
   num_lstm_layers: 2
+  dropout: 0.1
+
+cnn:
+  ss: [[2, 2], [2, 2], [2, 1], [2, 1], [1, 1]]
+  ks: [[2, 2], [2, 2], [2, 1], [2, 1], [1, 1]]
+  hidden: 256
+  dropout: 0.1
 
 train:
-  epochs: 120                   # CRNN from-scratch cần nhiều bước hơn (early stopping theo CER)
-  patience: 15                  # early stopping theo val CER
-  batch: 32                     # batch nhỏ hơn → nhiều bước cập nhật hơn
+  epochs: 60
+  patience: 12
+  batch: 24
   workers: 0
-  lr: 0.003                     # LR cao hơn + cosine schedule để thoát collapse
+  lr: 0.001
+  backbone_lr_scale: 0.1
+  freeze_backbone_epochs: 2
   weight_decay: 0.0001
-  scheduler: cosine
+  scheduler: onecycle
+  pct_start: 0.05
   grad_clip: 5.0
+  augment: true
+  aug_strength: normal
   device: cuda
   seed: 42
 
 inference:
-  decode: greedy                # CTC greedy decode
+  layout: heuristic             # heuristic | maxconf | shape_margin
+  layout_margin: 0.05
+  decode: beam                  # greedy | beam
+  beam_size: 10
+  beam_valid_first: true        # ưu tiên candidate hợp lệ format VN (trong margin score)
 
 output:
-  checkpoint: checkpoints/ocr/crnn_best.pth
-  log_dir: results/train_logs/ocr/crnn
+  checkpoint: checkpoints/ocr/crnn_v2_best.pth
+  log_dir: results/train_logs/ocr/crnn_v2

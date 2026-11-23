@@ -19,13 +19,15 @@ def deskew_plate(
     min_angle: float = 5.0,
     max_angle: float = 40.0,
 ) -> np.ndarray:
-    """Chỉnh thẳng biển bị nghiêng bằng minAreaRect trên vùng biển sáng.
+    """⚠️ DEPRECATED — KHÔNG dùng trong pipeline OCR nữa.
 
-    Chỉ xoay khi:
-      - ảnh đủ lớn (min cạnh >= 96px) — crop nhỏ có góc rất nhiễu;
-      - góc nghiêng nằm trong [min_angle, max_angle].
+    Hàm cũ lấy contour sáng lớn nhất (thường là nền/kính xe chứ không phải
+    biển), xoay và tạo canvas lớn hơn → làm hỏng ảnh, sai tách 2 dòng.
+    Đo trên val: 125/340 ảnh bị đổi kích thước; bỏ deskew tăng VietOCR
+    từ 42.4% lên 71.2% và CRNN từ 1.2% lên 52.7% (không train lại).
 
-    Hàm idempotent: ảnh đã thẳng (góc < min_angle) được trả nguyên.
+    Giữ hàm để tương thích import cũ; chỉ dùng nếu thực sự muốn thử nghiệm
+    và phải kiểm chứng confidence OCR trước/sau.
     """
     if image is None or not isinstance(image, np.ndarray) or image.size == 0:
         return image
@@ -192,6 +194,28 @@ def to_single_line(image: np.ndarray, plate_shape: str | None = None) -> np.ndar
     if plate_shape is not None:
         return image if plate_shape == "wide" else split_two_rows(image)
     return image if is_wide_plate(image) else split_two_rows(image)
+
+
+def layout_variants(image: np.ndarray) -> list[np.ndarray]:
+    """Sinh các layout ứng viên cho 1 crop: [nguyên bản, tách 2 dòng ghép ngang].
+
+    Dùng cho max-confidence layout selection: model tự chọn layout đọc tốt
+    hơn thay vì tin vào ngưỡng w/h thủ công. Với ảnh quá thấp (<16px) chỉ
+    trả về nguyên bản.
+    """
+    if image is None or not isinstance(image, np.ndarray) or image.size == 0:
+        return []
+    variants = [image]
+    if image.shape[0] >= 16 and image.shape[1] >= 16:
+        try:
+            split = split_two_rows(image)
+        except Exception:
+            split = image
+        # split_two_rows luôn hstack top/bottom; với ảnh 1 dòng nó vẫn tạo
+        # ảnh khác (nửa trên | nửa dưới) — cứ đưa vào để model tự quyết định.
+        if split is not None and split.size and split.shape != image.shape:
+            variants.append(split)
+    return variants
 
 
 def count_row_chars(image: np.ndarray) -> tuple[int, int]:

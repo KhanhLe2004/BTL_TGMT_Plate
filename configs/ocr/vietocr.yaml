@@ -1,17 +1,21 @@
 # ============================================================
 # FINE-TUNE 2 (OCR): VietOCR — pretrained tiếng Việt → fine-tune
 # Kiến trúc: VGG19-BN + Seq2Seq Transformer (attention)
-# Schema khớp với config chuẩn của thư viện vietocr
+#
+# Bản clean:
+#   - KHÔNG deskew
+#   - Augmentation mạnh + train cả layout 2 dòng
+#   - img 32×256 (rộng hơn 128 để đủ chỗ cho 9–10 ký tự)
+#   - Tiếp tục từ checkpoint biển đã fine-tune (32 vocab), không reset head
 # ============================================================
 
-# Charset từ dataset (32 kí tự)
 vocab: "0123456789ABCDEFGHKLMNPRSTUVXYZĐ"
 
 backbone: vgg19_bn
 seq_modeling: transformer
 
 cnn:
-  pretrained: false              # KHÔNG cần ImageNet VGG: weights trong vietocr pretrained đã có CNN
+  pretrained: false              # weights CNN đã có trong checkpoint
   ss: [[2, 2], [2, 2], [2, 1], [2, 1], [1, 1]]
   ks: [[2, 2], [2, 2], [2, 1], [2, 1], [1, 1]]
   hidden: 256
@@ -22,11 +26,13 @@ transformer:
   num_encoder_layers: 6
   num_decoder_layers: 6
   dim_feedforward: 2048
-  max_seq_length: 1024           # giữ 1024 để khớp pretrained positional encoding
+  max_seq_length: 1024
   pos_dropout: 0.1
   trans_dropout: 0.1
 
 pretrain: https://vocr.vn/data/vietocr/vgg_transformer.pth
+# Stage 2: tiếp tục từ checkpoint clean tốt nhất (epoch 4, Acc 75.0%)
+init_checkpoint: checkpoints/ocr/vietocr_clean_last.pth
 
 data:
   train_labels: dataset/ocr_dataset/labels/train.txt
@@ -34,18 +40,30 @@ data:
   test_labels: dataset/ocr_dataset/labels/test.txt
 
 train:
-  epochs: 80                    # 40 + 40 resume (vẫn còn cải thiện ở epoch 38-40)
-  patience: 15                  # early stopping theo val CER (1 - CER)
+  epochs: 36
+  patience: 12
   img_h: 32
-  img_w: 128
-  batch: 32
+  img_w: 128                    # giữ đúng phân phối checkpoint gốc
+  batch: 24
   workers: 0
-  lr: 0.0001
+  lr: 0.00004                   # stage 2: mạnh hơn stage 1
+  cnn_lr_scale: 0.2
+  freeze_cnn_epochs: 0          # CNN đã unfreeze từ epoch 4
   weight_decay: 0.00001
-  device: cuda
+  label_smoothing: 0.0          # model đã under-confident; không dùng LS
+  scheduler: onecycle
+  pct_start: 0.05
   grad_clip: 1.0
+  augment: true
+  aug_strength: light
+  device: cuda
   seed: 42
 
+inference:
+  maxconf: true                 # thử cả layout 1 dòng / 2 dòng
+  layout_policy: shape_margin   # maxconf | shape_margin (tốt hơn trên val)
+  layout_margin: 0.02           # tuned trên val: 0.02–0.03 tốt nhất
+
 output:
-  checkpoint: checkpoints/ocr/vietocr_best.pth
-  log_dir: results/train_logs/ocr/vietocr
+  checkpoint: checkpoints/ocr/vietocr_clean_best.pth
+  log_dir: results/train_logs/ocr/vietocr_clean

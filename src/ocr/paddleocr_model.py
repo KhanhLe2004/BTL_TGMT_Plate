@@ -1,7 +1,8 @@
 """PaddleOCR — BASELINE (zero-shot, không train).
 
 Dùng pretrained tiếng Việt của PaddleOCR để đọc crop biển số.
-PaddleOCR tự detect nhiều dòng; pipeline chỉ deskew, không ép 1 dòng.
+PaddleOCR tự detect nhiều dòng; pipeline chỉ upscale ảnh nhỏ, không ép 1 dòng
+và KHÔNG deskew (deskew cũ làm hỏng crop).
 PaddlePaddle trên Windows chạy CPU.
 """
 from __future__ import annotations
@@ -12,7 +13,7 @@ from pathlib import Path
 import numpy as np
 
 from src.ocr.base import BaseOCR, OcrResult
-from src.ocr.postprocess import fix_confusions
+from src.ocr.postprocess import normalize_raw
 from src.utils.logger import get_logger
 
 log = get_logger(__name__)
@@ -68,13 +69,10 @@ class PaddleOCRModel(BaseOCR):
         if not hasattr(self, "_model"):
             self.load()
 
-        # PaddleOCR có detector dòng riêng: giữ nguyên ảnh 2 dòng sau khi
-        # deskew, KHÔNG ép thành 1 dòng (ép sẽ làm mất dòng trên).
-        from src.ocr.preprocess import deskew_plate, upscale_for_ocr
+        # PaddleOCR có detector dòng riêng: giữ nguyên ảnh 2 dòng,
+        # KHÔNG deskew (deskew cũ làm hỏng crop), chỉ upscale ảnh nhỏ.
+        from src.ocr.preprocess import upscale_for_ocr
 
-        image = deskew_plate(image)
-        # Ảnh crop nhỏ (biển ở xa) làm PaddleOCR không detect được dòng;
-        # phóng to trước khi đưa vào pipeline OCR.
         image = upscale_for_ocr(image, min_side=480, min_scale=2.0, max_scale=4.0)
 
         t0 = time.perf_counter()
@@ -89,7 +87,7 @@ class PaddleOCRModel(BaseOCR):
             text, conf, char_confs = "", 0.0, []
         time_ms = (time.perf_counter() - t0) * 1000.0
 
-        text = fix_confusions(text)
+        text = normalize_raw(text)
         return OcrResult(text=text, confidence=conf, char_confidences=char_confs, time_ms=time_ms)
 
     @staticmethod

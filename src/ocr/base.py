@@ -24,7 +24,7 @@ class BaseOCR(ABC):
     """Interface chung cho PaddleOCR / CRNN / VietOCR.
 
     Usage:
-        ocr = CRNNModel("checkpoints/ocr/crnn_best.pth", "configs/ocr/crnn.yaml")
+        ocr = CRNNModel("checkpoints/ocr/crnn_v2_best.pth", "configs/ocr/crnn.yaml")
         result = ocr.recognize(crop_bgr)   # OcrResult
     """
 

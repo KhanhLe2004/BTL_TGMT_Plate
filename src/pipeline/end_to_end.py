@@ -13,7 +13,7 @@ from src.detection.base import BaseDetector, Box
 from src.ocr.base import BaseOCR, OcrResult
 from src.ocr.plate_color import PlateColorInfo, classify_plate_color
 from src.ocr.postprocess import PlateInfo, parse_plate, repair_plate_text, repair_shape_conflict
-from src.ocr.preprocess import deskew_plate, shape_from_crop
+from src.ocr.preprocess import shape_from_crop
 
 
 @dataclass
@@ -120,9 +120,7 @@ def run_pipeline(
         if crop is None or crop.size == 0:
             continue
 
-        # Chỉnh thẳng biển nghiêng trước khi đo shape/tách dòng/OCR.
-        crop = deskew_plate(crop)
-
+        # KHÔNG deskew: hàm cũ xoay theo contour nền và làm hỏng crop.
         # Hình dạng biển: cùng helper với dataset/eval (một nguồn duy nhất)
         shape = shape_from_crop(crop)
 

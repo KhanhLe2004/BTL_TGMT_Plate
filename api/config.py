@@ -59,13 +59,26 @@ OCR_REGISTRY = {
     "crnn": {
         "module": "src.ocr.crnn.model",
         "cls": "CRNNModel",
-        "weights": CHECKPOINTS_DIR / "ocr" / "crnn_best.pth",
+        # Ưu tiên checkpoint final → v2 clean → baseline tốt trước đó.
+        "weights": (
+            CHECKPOINTS_DIR / "ocr" / "crnn_final_best.pth"
+            if (CHECKPOINTS_DIR / "ocr" / "crnn_final_best.pth").exists()
+            else CHECKPOINTS_DIR / "ocr" / "crnn_v2_best.pth"
+            if (CHECKPOINTS_DIR / "ocr" / "crnn_v2_best.pth").exists()
+            else CHECKPOINTS_DIR / "ocr" / "crnn_best_v1.pth"
+        ),
         "config": CONFIGS_DIR / "ocr" / "crnn.yaml",
     },
     "vietocr": {
         "module": "src.ocr.vietocr.model",
         "cls": "VietOCRModel",
-        "weights": CHECKPOINTS_DIR / "ocr" / "vietocr_best.pth",
+        "weights": (
+            CHECKPOINTS_DIR / "ocr" / "vietocr_final_best.pth"
+            if (CHECKPOINTS_DIR / "ocr" / "vietocr_final_best.pth").exists()
+            else CHECKPOINTS_DIR / "ocr" / "vietocr_clean_best.pth"
+            if (CHECKPOINTS_DIR / "ocr" / "vietocr_clean_best.pth").exists()
+            else CHECKPOINTS_DIR / "ocr" / "vietocr_best_v1.pth"
+        ),
         "config": CONFIGS_DIR / "ocr" / "vietocr.yaml",
     },
 }
