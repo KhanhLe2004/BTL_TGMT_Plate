@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from src.data.ocr_labels import read_ocr_labels
 from src.evaluate.metrics import accuracy, cer
 from src.ocr.postprocess import parse_plate, repair_plate_text, repair_shape_conflict
-from src.ocr.preprocess import shape_from_crop
+from src.ocr.preprocess import count_row_chars, shape_from_crop
 from src.utils.common import PROJECT_ROOT, ensure_dir, imread_unicode
 from src.utils.logger import get_logger
 
@@ -87,16 +87,29 @@ def evaluate_ocr(key: str, labels: list, limit: int = 0, orientation: bool = Tru
             shape_used = shape
             orientation_deg, deskew_angle = 0, 0.0
 
+        # Hint số ký tự dòng trên/dưới (chỉ tin khi tách dòng đủ chắc).
+        row_chars = None
+        if shape_used != "wide":
+            row_chars = count_row_chars(image)
+            if orientation_deg == 180:
+                row_chars = (row_chars[1], row_chars[0])
+            elif orientation_deg in (90, 270):
+                row_chars = None
+
         # Canonical hoá GIỐNG pipeline: repair text → parse → repair shape conflict.
         repaired, _ = repair_plate_text(text, char_confs)
-        plate = parse_plate(repaired, plate_shape=shape_used)
-        conflict_text, _ = repair_shape_conflict(repaired, char_confs, shape_used)
+        plate = parse_plate(repaired, plate_shape=shape_used, row_chars=row_chars)
+        conflict_text, _ = repair_shape_conflict(
+            repaired, char_confs, shape_used, row_chars=row_chars
+        )
         if conflict_text != repaired:
-            plate = parse_plate(conflict_text, plate_shape=shape_used)
+            plate = parse_plate(conflict_text, plate_shape=shape_used, row_chars=row_chars)
 
         preds_raw.append(text)
         preds_post.append(plate.formatted)
-        targets_post.append(parse_plate(target, plate_shape=shape_used).formatted)
+        targets_post.append(
+            parse_plate(target, plate_shape=shape_used, row_chars=row_chars).formatted
+        )
         confs.append(float(conf))
         valid_flags.append(bool(plate.is_valid))
         rows.append(
@@ -108,6 +121,8 @@ def evaluate_ocr(key: str, labels: list, limit: int = 0, orientation: bool = Tru
                 "confidence": round(float(conf), 6),
                 "orientation": orientation_deg,
                 "deskew_angle": round(deskew_angle, 2),
+                "shape": shape_used,
+                "row_chars": list(row_chars) if row_chars else [],
                 "valid": int(bool(plate.is_valid)),
                 "correct_raw": int(text == target),
                 "correct_post": int(plate.formatted == targets_post[-1]),

@@ -2,15 +2,18 @@
 import sys
 from pathlib import Path
 
+import cv2
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.ocr.preprocess import (
+    count_row_chars,
     deskew_plate,
     measure_plate_ratio,
     shape_from_crop,
     split_two_rows,
+    to_single_line,
     upscale_for_ocr,
 )
 
@@ -54,3 +57,43 @@ def test_split_two_rows_with_gap():
     img[65:90, 20:180] = 255
     out = split_two_rows(img)
     assert out.shape == (50, 400, 3)
+
+
+def _two_line_plate(top: str, bottom: str, bg=(245, 245, 245), fg=(20, 20, 20)) -> np.ndarray:
+    img = np.full((100, 220, 3), bg, dtype=np.uint8)
+    cv2.putText(img, top, (15, 40), cv2.FONT_HERSHEY_SIMPLEX, 1.0, fg, 2)
+    cv2.putText(img, bottom, (15, 88), cv2.FONT_HERSHEY_SIMPLEX, 1.0, fg, 2)
+    return img
+
+
+def test_split_two_rows_blue_plate():
+    # Biển xanh chữ trắng: polarity ngược vẫn phải tách được.
+    img = _two_line_plate("66N2", "7139", bg=(140, 60, 20), fg=(250, 250, 250))
+    out = split_two_rows(img)
+    assert out.shape[1] == img.shape[1] * 2
+    assert out.shape[0] < img.shape[0]
+
+
+def test_wide_plate_to_single_line_keeps_original():
+    # Ảnh 1 dòng: shape "wide" -> không tách dòng.
+    img = np.full((80, 300, 3), 245, dtype=np.uint8)
+    cv2.putText(img, "29A12345", (10, 55), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (20, 20, 20), 2)
+    assert to_single_line(img, "wide") is img
+
+
+def test_count_row_chars_two_line():
+    assert count_row_chars(_two_line_plate("29A", "12345")) == (3, 5)
+    assert count_row_chars(_two_line_plate("66N2", "7139")) == (4, 4)
+    assert count_row_chars(_two_line_plate("78G1", "04308")) == (4, 5)
+
+
+def test_count_row_chars_blue_plate():
+    img = _two_line_plate("66N2", "7139", bg=(140, 60, 20), fg=(250, 250, 250))
+    assert count_row_chars(img) == (4, 4)
+
+
+def test_count_row_chars_no_confident_split_returns_zero():
+    # Ảnh 1 dòng: không có split đủ chắc -> không trả hint sai.
+    img = np.full((80, 300, 3), 245, dtype=np.uint8)
+    cv2.putText(img, "29A12345", (10, 55), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (20, 20, 20), 2)
+    assert count_row_chars(img) == (0, 0)

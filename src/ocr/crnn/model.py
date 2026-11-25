@@ -321,12 +321,10 @@ class CRNNModel(BaseOCR):
             self.load()
 
         t0 = time.perf_counter()
-        if self.layout == "maxconf":
-            variants = layout_variants(image)
-        elif self.layout == "shape_margin":
+        shape = plate_shape if plate_shape is not None else shape_from_crop(image)
+        if self.layout in ("maxconf", "shape_margin"):
             variants = layout_variants(image)
         else:
-            shape = plate_shape if plate_shape is not None else shape_from_crop(image)
             variants = [to_single_line(image, shape)]
 
         decoded = []
@@ -343,7 +341,6 @@ class CRNNModel(BaseOCR):
                 )
                 chosen = cands[0] if cands else ("", -1e30)
                 if self.beam_valid_first and len(cands) > 1:
-                    shape = shape_from_crop(image)
                     top_score = chosen[1]
                     for cand_text, cand_score in cands:
                         if top_score - cand_score > 1.0:
@@ -367,7 +364,6 @@ class CRNNModel(BaseOCR):
             best_text, best_conf, best_chars = split if split[1] >= wide[1] else wide
         else:
             wide, split = decoded[0], decoded[1]
-            shape = shape_from_crop(image)
             m = self.layout_margin
             if shape == "wide":
                 best_text, best_conf, best_chars = split if split[1] > wide[1] + m else wide

@@ -122,6 +122,36 @@ def test_8char_motoMid_is_old_moto():
     assert info.formatted == "36-P1-1481"
 
 
+def test_row_chars_override_shape_for_8char():
+    # Shape đo sai thành motoMid nhưng dòng trên 3 / dưới 5 -> ô tô 5 số.
+    info = pp.parse_plate("29A03494", plate_shape="motoMid", row_chars=(3, 5))
+    assert info.plate_type == pp.PLATE_TYPE_CAR
+    assert info.formatted == "29A-034.94"
+    assert "đếm dòng 3/5" in info.note
+
+    # Shape đo sai thành car2row nhưng dòng trên 4 / dưới 4 -> xe máy 4 số cũ.
+    info = pp.parse_plate("29A03494", plate_shape="car2row", row_chars=(4, 4))
+    assert info.plate_type == pp.PLATE_TYPE_MOTO
+    assert info.formatted == "29-A0-3494"
+    assert "đếm dòng 4/4" in info.note
+
+
+def test_row_chars_override_shape_for_7char():
+    info = pp.parse_plate("30A1234", plate_shape="tall", row_chars=(3, 4))
+    assert info.plate_type == pp.PLATE_TYPE_CAR
+    assert info.formatted == "30A-1234"
+
+    info = pp.parse_plate("29D3763", plate_shape="car2row", row_chars=(4, 3))
+    assert info.plate_type == pp.PLATE_TYPE_MOTO
+    assert info.formatted == "29-D3-763"
+
+
+def test_row_chars_invalid_falls_back_to_shape():
+    info = pp.parse_plate("29A03494", plate_shape="motoMid", row_chars=(0, 0))
+    assert info.plate_type == pp.PLATE_TYPE_MOTO
+    assert info.formatted == "29-A0-3494"
+
+
 # ---------- XE MÁY ----------
 def test_moto_5so():
     info = pp.parse_plate("59X112345")

@@ -177,8 +177,9 @@ class VietOCRModel(BaseOCR):
             self.load()
 
         t0 = time.perf_counter()
+        shape = plate_shape if plate_shape is not None else shape_from_crop(image)
         if not self.maxconf:
-            variants = [to_single_line(image, plate_shape)]
+            variants = [to_single_line(image, shape)]
         else:
             variants = layout_variants(image)
 
@@ -200,7 +201,6 @@ class VietOCRModel(BaseOCR):
             else:
                 # shape prior + margin: tránh trường hợp layout sai nhưng
                 # confidence nhỉnh hơn một chút.
-                shape = shape_from_crop(image)
                 m = self.layout_margin
                 if shape == "wide":
                     best = split if split[1] > wide[1] + m else wide

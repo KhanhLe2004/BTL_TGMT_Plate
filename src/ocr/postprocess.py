@@ -176,7 +176,44 @@ def _check_province(cleaned: str, info: PlateInfo) -> bool:
     return True
 
 
-def parse_plate(raw_text: str, plate_shape: str | None = None) -> PlateInfo:
+def _row_char_type_hint(
+    cleaned: str, row_chars: tuple[int, int] | None
+) -> str | None:
+    """Suy loại xe từ số ký tự dòng trên/dưới (hint best-effort).
+
+    Chỉ trả 'car'/'moto' khi số đếm khớp pattern rõ; còn lại trả None.
+    """
+    if not row_chars:
+        return None
+    try:
+        top, bottom = int(row_chars[0]), int(row_chars[1])
+    except (TypeError, ValueError, IndexError):
+        return None
+    if top <= 0 or bottom <= 0:
+        return None
+
+    if len(cleaned) == 8:
+        # Ô tô 5 số: dòng trên 3 (29A), dòng dưới 5 (03494)
+        if 5 <= bottom <= 6 and top <= 3:
+            return "car"
+        # Xe máy 4 số cũ: dòng trên 4 (66N2), dòng dưới 4 (7139)
+        if 4 <= top <= 5 and 3 <= bottom <= 4:
+            return "moto"
+    elif len(cleaned) == 7:
+        # Ô tô 4 số cũ: trên 3 (30A), dưới 4 (1234)
+        if 4 <= bottom <= 5 and top <= 3:
+            return "car"
+        # Xe máy 3 số cũ: trên 4 (29D3), dưới 3 (763)
+        if 4 <= top <= 5 and 2 <= bottom <= 3:
+            return "moto"
+    return None
+
+
+def parse_plate(
+    raw_text: str,
+    plate_shape: str | None = None,
+    row_chars: tuple[int, int] | None = None,
+) -> PlateInfo:
     """Phân tích chuỗi thô của OCR → PlateInfo (định dạng + loại xe).
 
     Args:
@@ -188,6 +225,9 @@ def parse_plate(raw_text: str, plate_shape: str | None = None) -> PlateInfo:
             - "square"/"tall"/"motoMid" = biển 2 dòng → XE MÁY cũ
             - None     = không có thông tin ảnh → mặc định Ô TÔ (định dạng chuẩn)
                           kèm ghi chú nhập nhằng.
+        row_chars: (số ký tự dòng trên, số ký tự dòng dưới) nếu đếm được.
+            Dùng để phân biệt 8 ký tự ô tô 5 số (3/5) vs xe máy 4 số cũ (4/4),
+            và 7 ký tự ô tô 4 số cũ (3/4) vs xe máy 3 số cũ (4/3).
     """
     raw = raw_text.strip()
     cleaned = normalize_raw(raw)
@@ -268,15 +308,26 @@ def parse_plate(raw_text: str, plate_shape: str | None = None) -> PlateInfo:
     m = _RE_8CHAR_AMB.fullmatch(cleaned)
     if m:
         # 8 ký tự 1 chữ (vd "30A62539" ô tô / "66N27139" xe máy cũ):
-        #   dùng 5 dải hình dạng MOTO_LIKE_SHAPES (xem shape_from_ratio)
-        if plate_shape in MOTO_LIKE_SHAPES:
+        #   ưu tiên số ký tự dòng trên/dưới, sau đó mới đến 5 dải hình dạng.
+        hint = _row_char_type_hint(cleaned, row_chars)
+        hint_note = (
+            f"đếm dòng {row_chars[0]}/{row_chars[1]}"
+            if hint is not None and row_chars is not None
+            else ""
+        )
+        if hint == "moto" or (hint is None and plate_shape in MOTO_LIKE_SHAPES):
             info.plate_type = PLATE_TYPE_MOTO
             info.formatted = f"{m[1]}-{m[2]}{m[3][0]}-{m[3][1:]}"
-            info.note = f"xe máy 4 số cũ — nếu là ô tô: {m[1]}{m[2]}-{_format_tail(m[3])}"
+            if hint == "moto":
+                info.note = f"xe máy 4 số cũ ({hint_note})"
+            else:
+                info.note = f"xe máy 4 số cũ — nếu là ô tô: {m[1]}{m[2]}-{_format_tail(m[3])}"
         else:
             info.plate_type = PLATE_TYPE_CAR
             info.formatted = f"{m[1]}{m[2]}-{_format_tail(m[3])}"
-            if plate_shape == "car2row":
+            if hint == "car":
+                info.note = f"ô tô 2 dòng ({hint_note})"
+            elif plate_shape == "car2row":
                 info.note = "ô tô biển 2 dòng"
             elif plate_shape == "carA":
                 info.note = (
@@ -292,14 +343,25 @@ def parse_plate(raw_text: str, plate_shape: str | None = None) -> PlateInfo:
     m = _RE_7CHAR_AMB.fullmatch(cleaned)
     if m:
         # 7 ký tự: xe máy 3 số cũ (31-P4-115) vs ô tô cũ (30A-1234)
-        if plate_shape in MOTO_LIKE_SHAPES:
+        hint = _row_char_type_hint(cleaned, row_chars)
+        hint_note = (
+            f"đếm dòng {row_chars[0]}/{row_chars[1]}"
+            if hint is not None and row_chars is not None
+            else ""
+        )
+        if hint == "moto" or (hint is None and plate_shape in MOTO_LIKE_SHAPES):
             info.plate_type = PLATE_TYPE_MOTO
             info.formatted = f"{m[1]}-{m[2]}{m[3][0]}-{m[3][1:]}"
-            info.note = f"xe máy 3 số cũ — nếu là ô tô cũ: {m[1]}{m[2]}-{m[3]}"
+            if hint == "moto":
+                info.note = f"xe máy 3 số cũ ({hint_note})"
+            else:
+                info.note = f"xe máy 3 số cũ — nếu là ô tô cũ: {m[1]}{m[2]}-{m[3]}"
         else:
             info.plate_type = PLATE_TYPE_CAR
             info.formatted = f"{m[1]}{m[2]}-{m[3]}"
-            if plate_shape is None:
+            if hint == "car":
+                info.note = f"ô tô cũ 4 số ({hint_note})"
+            elif plate_shape is None:
                 info.note = f"có thể là xe máy cũ: {m[1]}-{m[2]}{m[3][0]}-{m[3][1:]}"
         info.is_valid = True
         _check_province(cleaned, info)
@@ -482,6 +544,7 @@ def repair_shape_conflict(
     text: str,
     char_confs: list[float] | None = None,
     plate_shape: str | None = None,
+    row_chars: tuple[int, int] | None = None,
 ) -> tuple[str, str]:
     """Sửa mâu thuẫn giữa HÌNH DẠNG biển và định dạng text.
 
@@ -495,7 +558,7 @@ def repair_shape_conflict(
     if plate_shape not in ("wide", "car2row", "carA"):
         return text, ""
     cleaned = normalize_raw(text)
-    info = parse_plate(cleaned, plate_shape=plate_shape)
+    info = parse_plate(cleaned, plate_shape=plate_shape, row_chars=row_chars)
     if not info.is_valid or info.plate_type != PLATE_TYPE_MOTO or len(cleaned) != 9:
         return text, ""
 
@@ -514,7 +577,7 @@ def repair_shape_conflict(
         if i <= 1:  # không xoá mã tỉnh
             continue
         cand = cleaned[:i] + cleaned[i + 1 :]
-        cinfo = parse_plate(cand, plate_shape=plate_shape)
+        cinfo = parse_plate(cand, plate_shape=plate_shape, row_chars=row_chars)
         if cinfo.is_valid and cinfo.plate_type == PLATE_TYPE_CAR:
             return cand, f"biển rộng — đã xoá ký tự '{cleaned[i]}' (sửa về ô tô)"
     return text, ""

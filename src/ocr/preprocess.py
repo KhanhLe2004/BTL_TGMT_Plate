@@ -140,43 +140,152 @@ def shape_from_crop(image: np.ndarray) -> str:
     return shape_from_ratio(measure_plate_ratio(image))
 
 
-def split_two_rows(image: np.ndarray) -> np.ndarray:
-    """Tách biển 2 dòng thành 2 nửa trên/dưới, ghép ngang thành 1 dòng.
+_ROW_SPLIT_GAP_MIN_FRAC = 0.015   # khe tối thiểu 1.5% chiều cao
+_ROW_SPLIT_VALLEY_RATIO = 0.35    # valley phải thấp hơn >=65% so với peak
+_ROW_SPLIT_VALLEY_BALANCE = 0.50  # lượng mực trên/dưới phải tương đối cân
+_ROW_SPLIT_GAP_BALANCE = 0.30
 
-    Ưu tiên tìm KHE TRỐNG thật gần giữa ảnh bằng horizontal projection;
-    fallback về h//2 nếu không có khe rõ (tránh cắt vào chữ).
+
+def _binarize_pair(gray: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Trả 2 mask: (chữ tối trên nền sáng, chữ sáng trên nền tối)."""
+    _, th = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    return 255 - th, th
+
+
+def _smoothed_projection(binary: np.ndarray) -> np.ndarray:
+    proj = (binary > 0).sum(axis=1).astype(np.float32)
+    if proj.size == 0:
+        return proj
+    k = max(3, (proj.size // 25) | 1)
+    return cv2.GaussianBlur(proj.reshape(-1, 1), (1, k), 0).ravel()
+
+
+def _row_split_candidate(
+    gray: np.ndarray, binary: np.ndarray
+) -> tuple[float, int, str, float, float, int] | None:
+    """Tìm 1 ứng viên điểm cắt dòng: (score, split_y, source, ratio, balance, gap_len)."""
+    h, w = gray.shape[:2]
+    if h < 12 or w < 8:
+        return None
+    proj = _smoothed_projection(binary)
+    if proj.size == 0 or float(proj.max()) <= 0:
+        return None
+
+    lo, hi = max(2, int(h * 0.22)), min(h - 2, int(h * 0.78))
+    if hi - lo < 2:
+        return None
+
+    # 1) Khe gần như trống: ưu tiên run dài nhất trong dải giữa.
+    gap_thr = max(1.0, float(proj.max()) * 0.08)
+    best_run: tuple[int, int] | None = None
+    start = -1
+    for y in range(lo, hi):
+        if proj[y] <= gap_thr:
+            if start < 0:
+                start = y
+        elif start >= 0:
+            if best_run is None or (y - start) > (best_run[1] - best_run[0]):
+                best_run = (start, y)
+            start = -1
+    if start >= 0 and (
+        best_run is None or (hi - start) > (best_run[1] - best_run[0])
+    ):
+        best_run = (start, hi)
+
+    min_gap = max(2, int(round(h * _ROW_SPLIT_GAP_MIN_FRAC)))
+    if best_run is not None and (best_run[1] - best_run[0]) >= min_gap:
+        split = (best_run[0] + best_run[1]) // 2
+        source, gap_len = "gap", best_run[1] - best_run[0]
+        ratio = 0.0
+    else:
+        segment = proj[lo:hi]
+        split = lo + int(np.argmin(segment))
+        source, gap_len = "valley", 0
+        top_peak = float(proj[:split].max()) if split > 0 else 0.0
+        bot_peak = float(proj[split:].max()) if split < h else 0.0
+        peak = min(top_peak, bot_peak)
+        ratio = float(proj[split]) / max(peak, 1e-6)
+
+    if split <= int(h * 0.20) or split >= int(h * 0.80):
+        return None
+    top_ink = float(proj[:split].sum())
+    bot_ink = float(proj[split:].sum())
+    total = top_ink + bot_ink
+    if total <= 0:
+        return None
+    balance = min(top_ink, bot_ink) / max(top_ink, bot_ink)
+    if min(top_ink, bot_ink) / total < 0.15:
+        return None
+
+    score = balance * max(0.0, 1.0 - min(ratio, 1.0))
+    score *= 1.0 - abs(split / h - 0.5)
+    if source == "gap":
+        score += 0.15
+    return float(score), int(split), source, float(ratio), float(balance), int(gap_len)
+
+
+def _find_row_split(
+    image: np.ndarray, allow_valley: bool = True
+) -> tuple[int | None, bool]:
+    """Tìm điểm cắt 2 dòng. Trả (split_y, confident).
+
+    confident=True: có khe/valley đủ rõ.
+    confident=False: fallback h//2 (caller chỉ nên dùng cho ảnh non-wide).
+    split_y=None: ảnh quá nhỏ/không hợp lệ.
+
+    allow_valley=False: chỉ nhận khe trắng thật; valley dùng cho đếm ký tự.
     """
-    h = image.shape[0]
-    if h < 8:
-        return image
-    mid = h // 2
+    if image is None or not isinstance(image, np.ndarray) or image.size == 0:
+        return None, False
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if image.ndim == 3 else image
-    try:
-        _, th = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
-        proj = (th > 0).sum(axis=1)
-        lo, hi = int(h * 0.30), int(h * 0.70)
-        if hi - lo >= 2:
-            # Tìm run toàn số 0 dài nhất quanh giữa; chọn tâm run đó.
-            best_start = best_len = -1
-            cur_start = -1
-            for y in range(lo, hi):
-                if proj[y] == 0:
-                    if cur_start < 0:
-                        cur_start = y
-                else:
-                    if cur_start >= 0:
-                        if y - cur_start > best_len:
-                            best_len, best_start = y - cur_start, cur_start
-                        cur_start = -1
-            if cur_start >= 0 and hi - cur_start > best_len:
-                best_len, best_start = hi - cur_start, cur_start
-            if best_len >= 2:
-                mid = best_start + best_len // 2
-    except Exception:
-        mid = h // 2
+    if gray.shape[0] < 12 or gray.shape[1] < 8:
+        return None, False
 
-    top = image[:mid]
-    bottom = image[mid:]
+    candidates = []
+    for binary in _binarize_pair(gray):
+        cand = _row_split_candidate(gray, binary)
+        if cand is not None:
+            candidates.append(cand)
+    if candidates:
+        cand = max(candidates, key=lambda c: c[0])
+        score, split, source, ratio, balance, gap_len = cand
+        center = gray.shape[0] // 2
+        # Split quá xa tâm dễ cắt mất một dòng; chỉ nhận khi gần tâm.
+        max_diff = gray.shape[0] * (0.12 if source == "gap" else 0.06)
+        near_center = abs(split - center) <= max_diff
+        if (
+            source == "gap"
+            and balance >= _ROW_SPLIT_GAP_BALANCE
+            and near_center
+        ):
+            return split, True
+        if (
+            source == "valley"
+            and allow_valley
+            and ratio <= _ROW_SPLIT_VALLEY_RATIO
+            and balance >= _ROW_SPLIT_VALLEY_BALANCE
+            and near_center
+        ):
+            return split, True
+
+    # Fallback cũ: caller chỉ gọi cho ảnh non-wide (shape gợi ý 2 dòng).
+    return gray.shape[0] // 2, False
+
+
+def split_two_rows(image: np.ndarray) -> np.ndarray:
+    """Tách biển 2 dòng thành 1 dòng (hstack top | bottom).
+
+    Ưu tiên khe trắng thật gần tâm. Nếu không có, fallback h//2 — chỉ nên
+    gọi cho ảnh non-wide (shape đã gợi ý 2 dòng); ảnh wide 1 dòng caller
+    giữ nguyên. Valley không dùng ở đây để tránh cắt sai; count_row_chars
+    mới dùng valley có kiểm chứng.
+    """
+    split, _ = _find_row_split(image, allow_valley=False)
+    if split is None:
+        return image
+
+    top = image[:split]
+    bottom = image[split:]
     if top.shape[0] == 0 or bottom.shape[0] == 0:
         return image
     # Cân bằng chiều cao nếu lệch 1px
@@ -202,7 +311,7 @@ def layout_variants(image: np.ndarray) -> list[np.ndarray]:
 
     Dùng cho max-confidence layout selection: model tự chọn layout đọc tốt
     hơn thay vì tin vào ngưỡng w/h thủ công. Với ảnh quá thấp (<16px) chỉ
-    trả về nguyên bản.
+    trả về nguyên bản. Split chỉ dùng gap thật/h//2 an toàn; model quyết định.
     """
     if image is None or not isinstance(image, np.ndarray) or image.size == 0:
         return []
@@ -212,43 +321,71 @@ def layout_variants(image: np.ndarray) -> list[np.ndarray]:
             split = split_two_rows(image)
         except Exception:
             split = image
-        # split_two_rows luôn hstack top/bottom; với ảnh 1 dòng nó vẫn tạo
-        # ảnh khác (nửa trên | nửa dưới) — cứ đưa vào để model tự quyết định.
+        # split_two_rows có thể trả nguyên bản nếu không đủ căn cứ tách;
+        # chỉ thêm khi thật sự tạo được layout khác.
         if split is not None and split.size and split.shape != image.shape:
             variants.append(split)
     return variants
 
 
+def _count_chars_in_row(row: np.ndarray) -> int:
+    """Đếm component giống ký tự trong 1 dòng (best-effort)."""
+    if row is None or row.size == 0:
+        return 0
+    gray = cv2.cvtColor(row, cv2.COLOR_BGR2GRAY) if row.ndim == 3 else row
+    rh, rw = gray.shape[:2]
+    if rh < 8 or rw < 8:
+        return 0
+
+    # Chuẩn hoá chiều cao đúng 64px (cả upscale lẫn downscale).
+    target_h = 64
+    target_w = max(8, int(round(rw * target_h / rh)))
+    row2 = cv2.resize(
+        gray, (target_w, target_h),
+        interpolation=cv2.INTER_CUBIC if rh < target_h else cv2.INTER_AREA,
+    )
+    _, th = cv2.threshold(row2, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+
+    best = 0
+    for binary in (th, 255 - th):
+        n, _, stats, _ = cv2.connectedComponentsWithStats(binary, 8)
+        cnt = 0
+        for i in range(1, n):
+            x, _, ww, hh, area = stats[i]
+            if hh < target_h * 0.25 or hh > target_h * 0.98:
+                continue  # quá nhỏ (dấu chấm/gạch) hoặc dính cả dòng
+            if ww < target_w * 0.02 or ww > target_w * 0.35:
+                continue
+            if area < 15:
+                continue
+            aspect = hh / max(ww, 1)
+            if aspect < 0.8 or aspect > 6.0:
+                continue
+            if x <= 1 or x + ww >= target_w - 1:
+                continue  # viền trái/phải
+            cnt += 1
+        best = max(best, cnt)
+    return best
+
+
 def count_row_chars(image: np.ndarray) -> tuple[int, int]:
     """Đếm số ký tự dòng TRÊN / DÒNG DƯỚI của biển 2 dòng.
 
+    Đây là hint best-effort, chỉ dùng khi tách dòng đủ chắc. Nếu không
+    chắc, trả (0, 0) để parser quay về dùng shape.
+
     Phân biệt 2 dòng ô tô (top 3: "29A") vs xe máy 4 số cũ (top 4: "66-N2").
     """
+    if image is None or not isinstance(image, np.ndarray) or image.size == 0:
+        return 0, 0
+    split, confident = _find_row_split(image)
+    if split is None or not confident:
+        return 0, 0
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if image.ndim == 3 else image
-    h, w = gray.shape[:2]
-    mid = h // 2
-    top, bottom = gray[:mid], gray[mid:]
-
-    def _count(row: np.ndarray) -> int:
-        if row.size == 0:
-            return 0
-        rh, rw = row.shape
-        scale = max(1, int(round(64 / max(rh, 1))))  # chuẩn hoá chiều cao ~64
-        row2 = cv2.resize(row, (rw * scale, rh * scale), interpolation=cv2.INTER_CUBIC)
-        _, th = cv2.threshold(row2, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
-        th = cv2.morphologyEx(th, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
-        n, _, stats, _ = cv2.connectedComponentsWithStats(th)
-        cnt = 0
-        for i in range(1, n):
-            _, _, ww, hh, area = stats[i]
-            if hh < row2.shape[0] * 0.35 or area < 25:
-                continue  # nhiễu / nét ngang
-            if ww < 2 or ww > row2.shape[1] * 0.45:
-                continue  # quá to = dính cả cụm
-            cnt += 1
-        return cnt
-
-    return _count(top), _count(bottom)
+    top, bottom = gray[:split], gray[split:]
+    if top.shape[0] == 0 or bottom.shape[0] == 0:
+        return 0, 0
+    return _count_chars_in_row(top), _count_chars_in_row(bottom)
 
 
 

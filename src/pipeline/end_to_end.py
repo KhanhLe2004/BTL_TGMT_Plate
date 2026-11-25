@@ -13,7 +13,7 @@ from src.detection.base import BaseDetector, Box
 from src.ocr.base import BaseOCR, OcrResult
 from src.ocr.plate_color import PlateColorInfo, classify_plate_color
 from src.ocr.postprocess import PlateInfo, parse_plate, repair_plate_text, repair_shape_conflict
-from src.ocr.preprocess import shape_from_crop
+from src.ocr.preprocess import count_row_chars, shape_from_crop
 
 
 @dataclass
@@ -136,16 +136,25 @@ def run_pipeline(
         ocr_ms += (time.perf_counter() - t1) * 1000.0
         shape_used = ocr_result.plate_shape or shape
 
+        # Hint số ký tự dòng trên/dưới (chỉ tin khi tách dòng đủ chắc).
+        row_chars = None
+        if shape_used != "wide":
+            row_chars = count_row_chars(crop)
+            if ocr_result.orientation_deg == 180:
+                row_chars = (row_chars[1], row_chars[0])
+            elif ocr_result.orientation_deg in (90, 270):
+                row_chars = None
+
         # Tự sửa lỗi OCR bằng confidence từng ký tự (P3)
         repaired_text, repair_note = repair_plate_text(ocr_result.text, ocr_result.char_confidences)
-        plate = parse_plate(repaired_text, plate_shape=shape_used)
+        plate = parse_plate(repaired_text, plate_shape=shape_used, row_chars=row_chars)
 
         # Sửa mâu thuẫn hình dạng (biển rộng nhưng đọc thành xe máy 5 số...)
         conflict_text, conflict_note = repair_shape_conflict(
-            repaired_text, ocr_result.char_confidences, shape_used
+            repaired_text, ocr_result.char_confidences, shape_used, row_chars=row_chars
         )
         if conflict_text != repaired_text:
-            plate = parse_plate(conflict_text, plate_shape=shape_used)
+            plate = parse_plate(conflict_text, plate_shape=shape_used, row_chars=row_chars)
             repaired_text = conflict_text
             repair_note = "; ".join(n for n in (repair_note, conflict_note) if n)
 
