@@ -146,7 +146,7 @@ Kết quả OCR lưu tại:
 ### Kết quả test (361 mẫu cũ, KHÔNG deskew)
 
 > Số liệu dưới đây đo trên split test **trước khi merge** data_add (361 mẫu).
-> Test hiện tại có 492 mẫu; group test mới có 525 mẫu — không so sánh trực tiếp.
+> Test hiện tại (group split) có 525 mẫu — không so sánh trực tiếp.
 
 | Model | Acc raw | CER raw | Acc post | CER post | Acc clean-text | Ghi chú |
 |---|---|---|---|---|---|---|
@@ -203,21 +203,18 @@ rồi chạy lại `uvicorn api.main:app --reload --port 8000`.
 ## 📌 Dataset
 
 - `dataset/detection_dataset/` — YOLO format, 1 class `license_plate` (train 3.216 / val 401 / test 401)
-- `dataset/ocr_dataset/` — crop biển số, labels tab-separated `path\ttext` (train 4.277 / val 475 / test 492)
+- `dataset/ocr_dataset/` — crop biển số, labels tab-separated `path\ttext` (train 4.195 / val 524 / test 525)
 - Charset OCR: `0123456789ABCDEFGHKLMNPRSTUVXYZĐ` (32 kí tự)
 
 > 2026-11-26: đã merge **1567 crop OCR + 1174 ảnh detection** từ `data_add_processed`.
-> Chưa retrain; test/val hiện tại đã thay đổi kích thước.
+> Chưa retrain.
 >
-> Group split 80/10/10 cho retrain: `dataset/ocr_dataset/labels_group/`
+> `dataset/ocr_dataset/labels/` hiện là **group split 80/10/10** theo source + text
 > (train 4195 / val 524 / test 525 crop; overlap text/source = 0).
-> Trước khi retrain, trỏ `data.train_labels` / `val_labels` / `test_labels`
-> trong `configs/ocr/vietocr.yaml` và `configs/ocr/crnn.yaml` sang `labels_group/...`.
-> Không dùng group test mới để đánh giá checkpoint cũ.
+> Config OCR đã trỏ `labels/`; split cũ đã archive ngoài repo.
+> Không dùng test mới để đánh giá checkpoint cũ.
 
-> Split hiện tại có một số **text trùng giữa train/val/test** (cùng biển ở ảnh khác).
-> `eval_ocr` báo thêm `acc_clean_text` trên tập test không trùng text train/val để
-> đánh giá trung thực hơn. Muốn split tuyệt đối sạch, group theo cả source image + text.
+> Split hiện tại đã group theo source + text; không còn text/source trùng giữa train/val/test.
 
 ### Thêm dữ liệu mới (`dataset/data_add`)
 
