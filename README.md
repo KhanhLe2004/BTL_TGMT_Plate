@@ -205,13 +205,82 @@ rồi chạy lại `uvicorn api.main:app --reload --port 8000`.
 
 ## 📌 Dataset
 
-- `dataset/detection_dataset/` — YOLO format, 1 class `license_plate` (train 2.277 / val 284 / test 283)
-- `dataset/ocr_dataset/` — crop biển số, labels tab-separated `path\ttext` (train 3.060 / val 340 / test 361)
+- `dataset/detection_dataset/` — YOLO format, 1 class `license_plate` (train 3.216 / val 401 / test 401)
+- `dataset/ocr_dataset/` — crop biển số, labels tab-separated `path\ttext` (train 4.277 / val 475 / test 492)
 - Charset OCR: `0123456789ABCDEFGHKLMNPRSTUVXYZĐ` (32 kí tự)
+
+> 2026-11-26: đã merge **1567 crop OCR + 1174 ảnh detection** từ `data_add_processed`.
+> Chưa retrain; test/val hiện tại đã thay đổi kích thước.
+>
+> Group split 80/10/10 cho retrain: `dataset/ocr_dataset/labels_group/`
+> (train 4195 / val 524 / test 525 crop; overlap text/source = 0).
+> Trước khi retrain, trỏ `data.train_labels` / `val_labels` / `test_labels`
+> trong `configs/ocr/vietocr.yaml` và `configs/ocr/crnn.yaml` sang `labels_group/...`.
+> Không dùng group test mới để đánh giá checkpoint cũ.
 
 > Split hiện tại có một số **text trùng giữa train/val/test** (cùng biển ở ảnh khác).
 > `eval_ocr` báo thêm `acc_clean_text` trên tập test không trùng text train/val để
 > đánh giá trung thực hơn. Muốn split tuyệt đối sạch, group theo cả source image + text.
+
+### Thêm dữ liệu mới (`dataset/data_add`)
+
+`data_add` không có label nên dùng pipeline pseudo-label + review tay:
+
+```bash
+# 1. Convert HEIC/JPG, rename xe_2852..., detect/crop, pseudo-label, split 80/10/10
+python scripts/prepare_add_data.py
+
+# 1b. (tùy chọn) phục hồi ảnh detector bỏ sót bằng TTA + 4 rotation
+python scripts/recover_add_missing.py
+
+# 1c. Crop tay các ảnh còn lại (nếu no_crop_images.csv còn dòng)
+python scripts/manual_crop_add.py
+python scripts/manual_crop_add.py --apply
+
+# 1d. Hoặc dùng LabelImg để sửa/thêm box rồi cắt lại crop
+#     Double-click label_auto.bat (menu) hoặc label_train/val/test.bat
+#     Watcher tự chạy recrop sau khi label đổi; hoặc chạy tay:
+python scripts/recrop_from_labels.py --changed --dry-run
+python scripts/recrop_from_labels.py --changed
+
+# 2. Review crop trước OCR (GOOD/BAD/UNSURE)
+python scripts/build_crop_review.py
+$env:CROP_REVIEW_DIR="results/review_crop"; $env:CROP_REVIEW_PORT="8503"; python scripts/crop_review_ui.py
+# mở http://127.0.0.1:8503, review xong:
+python scripts/apply_crop_review.py --apply
+
+# 3. Review OCR
+$env:OCR_REVIEW_DIR="results/review_add"; $env:OCR_REVIEW_PORT="8502"; python scripts/review_ui.py
+# mở http://127.0.0.1:8502
+```
+
+Kết quả nằm riêng trong `dataset/data_add_processed/`:
+
+- `detection/{images,labels}/{train,val,test}` + `data.yaml`
+- `ocr/images/{train,val,test}`, `ocr/labels/{train,val,test}.txt`
+- `source_stage/`, `det_stage/`, `ocr_stage/` (trung gian, có thể xoá sau khi kiểm tra)
+- `manifest.csv`, `split_report.json`
+- `no_crop_images.csv` (ảnh không detect được box), `recover_report.json` (nếu chạy bước 1b)
+- `manual_apply_report.json`, `no_plate_confirmed.csv` (nếu crop tay bước 1c)
+
+Review xong (KEEP/CORRECT/REJECT/UNSURE), apply:
+
+```bash
+# Dry-run trước
+python scripts/apply_review_add.py
+
+# Ghi thật (bắt buộc review hết; UNSURE bị loại khỏi label)
+python scripts/apply_review_add.py --apply
+```
+
+Lưu ý:
+
+- 54 ảnh JPG là frame của cùng một video/session → luôn nằm cùng split.
+- Pseudo-label chỉ là gợi ý; **không dùng để train/eval nếu chưa review**.
+- Apply tạo backup `ocr/labels/backup/<split>_<timestamp>.txt`; ảnh REJECT/UNSURE
+  được move sang `ocr/skipped/review_rejected|review_unsure/<split>/`.
+- Sau khi review, nên merge vào dataset chính rồi rebuild group split trước khi retrain.
+
 
 ## 🔧 Khắc phục sự cố
 

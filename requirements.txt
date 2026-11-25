@@ -25,6 +25,7 @@ einops
 opencv-python>=4.9
 numpy
 pillow
+pillow-heif>=1.0  # doc anh HEIC/HEIF (iPhone) cho pipeline data_add
 pyyaml
 scikit-image
 
@@ -38,6 +39,9 @@ python-multipart
 
 # ---------- Utils ----------
 gdown
+
+# ---------- Labeling (YOLO) ----------
+labelImg>=1.8.6
 
 # ---------- Tests ----------
 pytest

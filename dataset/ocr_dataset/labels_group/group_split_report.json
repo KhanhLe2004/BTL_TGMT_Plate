@@ -1,0 +1,63 @@
+{
+  "seed": 42,
+  "ratios": [
+    0.8,
+    0.1,
+    0.1
+  ],
+  "total": 5244,
+  "n_groups": 1370,
+  "manifest": "dataset/data_add_processed/manifest.csv",
+  "counts": {
+    "train": 4195,
+    "val": 524,
+    "test": 525
+  },
+  "targets": {
+    "train": 4195,
+    "val": 524,
+    "test": 525
+  },
+  "length_hist": {
+    "train": {
+      "8": 2008,
+      "7": 71,
+      "9": 1900,
+      "6": 170,
+      "10": 46
+    },
+    "val": {
+      "9": 206,
+      "8": 302,
+      "6": 9,
+      "7": 7
+    },
+    "test": {
+      "8": 340,
+      "9": 171,
+      "6": 3,
+      "10": 6,
+      "7": 5
+    }
+  },
+  "unique_texts": {
+    "train": 1516,
+    "val": 407,
+    "test": 400
+  },
+  "unique_sources": {
+    "train": 2926,
+    "val": 463,
+    "test": 470
+  },
+  "overlap_text": {
+    "train_val": 0,
+    "train_test": 0,
+    "val_test": 0
+  },
+  "overlap_source": {
+    "train_val": 0,
+    "train_test": 0,
+    "val_test": 0
+  }
+}

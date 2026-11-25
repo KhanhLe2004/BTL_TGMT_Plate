@@ -18,6 +18,16 @@ data/
 # Dataset (tuỳ chọn bỏ qua - dataset nằm ngoài repo)
 # dataset/
 
+# Large/local datasets - không push Git thường
+dataset/data_add/
+dataset/data_add_processed/
+dataset/detection_dataset/images/
+dataset/detection_dataset/labels/
+dataset/merge_add_*/
+dataset/merge_add_latest.json
+dataset/ocr_dataset/skipped/
+dataset/ocr_dataset/labels/backup/
+
 # Web
 node_modules/
 web/dist/

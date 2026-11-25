@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OCR Review</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --text: #1b2430;
+    --muted: #667085;
+    --line: #e4e7ec;
+    --blue: #2563eb;
+    --green: #12805c;
+    --red: #c0392b;
+    --orange: #b7791f;
+    --gray: #667085;
+    --shadow: 0 8px 24px rgba(16, 24, 40, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(255,255,255,.97); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line); padding: 10px 18px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+  }
+  .brand { font-weight: 800; font-size: 18px; margin-right: 8px; white-space: nowrap; }
+  .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+  .filters label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--muted); }
+  .filters select, .filters input {
+    height: 32px; border: 1px solid var(--line); border-radius: 7px;
+    padding: 0 9px; font-size: 13px; background: white; color: var(--text);
+  }
+  .filters input { min-width: 160px; }
+  button {
+    cursor: pointer; border: 1px solid var(--line); border-radius: 8px;
+    background: white; color: var(--text); padding: 8px 12px; font-weight: 600;
+  }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  main {
+    max-width: 1640px; margin: 18px auto; padding: 0 18px 40px;
+    display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(380px, .8fr);
+    gap: 18px; align-items: start;
+  }
+  .card { background: var(--card); border-radius: 14px; box-shadow: var(--shadow); }
+  .viewer { padding: 14px; }
+  .imageBox {
+    position: relative; display: flex; align-items: center; justify-content: center;
+    min-height: 340px; max-height: 64vh; overflow: auto; border-radius: 10px;
+    background-color: #fff;
+    background-image:
+      linear-gradient(45deg, #eef1f5 25%, transparent 25%),
+      linear-gradient(-45deg, #eef1f5 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #eef1f5 75%),
+      linear-gradient(-45deg, transparent 75%, #eef1f5 75%);
+    background-size: 20px 20px;
+    background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+    border: 1px solid var(--line);
+  }
+  #plate {
+    max-width: 100%; max-height: 62vh; display: none;
+    cursor: zoom-in; image-rendering: auto; border-radius: 4px;
+  }
+  .empty { color: var(--muted); font-size: 15px; padding: 40px; text-align: center; }
+  .hidden { display: none !important; }
+  .hint { color: var(--muted); font-size: 11px; margin-top: 6px; }
+  .labels { margin-top: 12px; }
+  .gtLine { font-family: "Cascadia Mono", Consolas, monospace; font-size: 26px; font-weight: 800; letter-spacing: .3px; word-break: break-all; }
+  .gtLine .cap { font-family: "Segoe UI", Arial, sans-serif; font-size: 12px; color: var(--muted); font-weight: 600; margin-right: 8px; }
+  .predLine { margin-top: 6px; font-family: "Cascadia Mono", Consolas, monospace; font-size: 15px; word-break: break-all; }
+  .tag { display: inline-block; font-family: "Segoe UI", Arial, sans-serif; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; margin-right: 7px; }
+  .tag.v { background: #e8f0ff; color: #1d4ed8; }
+  .tag.c { background: #fff1e8; color: #b45309; }
+  .conf { color: var(--muted); font-family: "Segoe UI", Arial, sans-serif; font-size: 12px; margin-left: 4px; }
+  .conf.good { color: var(--green); font-weight: 700; }
+  .conf.mid { color: var(--orange); font-weight: 700; }
+  .conf.bad { color: var(--red); font-weight: 700; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; min-height: 24px; }
+  .chip { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: #f2f4f7; color: #475467; }
+  .chip.red { background: #fdecea; color: var(--red); }
+  .chip.orange { background: #fef3e2; color: var(--orange); }
+  .chip.blue { background: #e8f0ff; color: var(--blue); }
+  .meta { margin-top: 8px; color: var(--muted); font-size: 12px; line-height: 1.6; word-break: break-all; }
+  .panel { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .progressRow { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--muted); }
+  .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+  .badge.p0 { background: #fdecea; color: var(--red); }
+  .badge.p1 { background: #fef3e2; color: var(--orange); }
+  .badge.p2 { background: #eef4ff; color: var(--blue); }
+  .badge.p3 { background: #eef2f6; color: var(--gray); }
+  .badge.st { background: #eef2f6; color: var(--gray); }
+  .badge.st.KEEP { background: #e7f6ef; color: var(--green); }
+  .badge.st.CORRECT { background: #e8f0ff; color: var(--blue); }
+  .badge.st.REJECT { background: #fdecea; color: var(--red); }
+  .badge.st.UNSURE { background: #fef3e2; color: var(--orange); }
+  .statusLine { font-size: 13px; color: var(--muted); }
+  .field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); font-weight: 600; }
+  .field input {
+    height: 42px; border: 1px solid var(--line); border-radius: 8px;
+    padding: 0 11px; font-size: 16px; color: var(--text); background: white;
+  }
+  #corrected { font-family: "Cascadia Mono", Consolas, monospace; font-size: 20px; font-weight: 700; letter-spacing: .5px; }
+  .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .buttons button { height: 44px; font-size: 14px; border-width: 2px; }
+  .buttons .keep { border-color: #a6e3c8; color: var(--green); }
+  .buttons .correct { border-color: #b9cdfb; color: var(--blue); }
+  .buttons .reject { border-color: #f3b7b1; color: var(--red); }
+  .buttons .unsure { border-color: #f3d39a; color: var(--orange); }
+  .buttons button.active { background: #f8fafc; box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+  .nav { display: flex; gap: 8px; }
+  .nav button { flex: 1; }
+  .auto { display: flex; gap: 7px; align-items: center; font-size: 12px; color: var(--muted); }
+  .stats { display: flex; flex-wrap: wrap; gap: 7px; font-size: 11px; color: var(--muted); }
+  .stats span { background: #f8fafc; border: 1px solid var(--line); border-radius: 999px; padding: 3px 8px; }
+  .help { font-size: 11px; color: var(--muted); line-height: 1.6; border-top: 1px solid var(--line); padding-top: 10px; }
+  #toast {
+    position: fixed; right: 18px; bottom: 18px; z-index: 50;
+    background: #111827; color: white; padding: 10px 14px; border-radius: 9px;
+    font-size: 13px; opacity: 0; transform: translateY(8px);
+    transition: all .2s ease; pointer-events: none; max-width: 420px;
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+  #toast.error { background: #b91c1c; }
+  #toast.warn { background: #b45309; }
+  @media (max-width: 980px) {
+    main { grid-template-columns: 1fr; }
+    #plate { max-height: 48vh; }
+    .panel { order: 2; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">🔎 OCR Review</div>
+  <div class="filters">
+    <label>Split
+      <select id="split">
+        <option value="test">test</option>
+        <option value="val">val</option>
+        <option value="train">train</option>
+      </select>
+    </label>
+    <label>Priority
+      <select id="priority">
+        <option value="all">Tất cả</option>
+        <option value="0">0 — nghi label sai</option>
+        <option value="1">1 — high-confidence</option>
+        <option value="2">2 — dup/quality</option>
+        <option value="3">3 — bình thường</option>
+      </select>
+    </label>
+    <label>Status
+      <select id="statusFilter">
+        <option value="all">Tất cả</option>
+        <option value="unreviewed">Chưa review</option>
+        <option value="KEEP">KEEP</option>
+        <option value="CORRECT">CORRECT</option>
+        <option value="REJECT">REJECT</option>
+        <option value="UNSURE">UNSURE</option>
+      </select>
+    </label>
+    <label>Flag
+      <input id="flagFilter" placeholder="vd: label_suspect">
+    </label>
+    <label>Search
+      <input id="search" placeholder="target / pred / path">
+    </label>
+    <button id="reload" title="Tải lại CSV">↻ Tải lại</button>
+  </div>
+</header>
+
+<main>
+  <section class="card viewer">
+    <div class="imageBox">
+      <img id="plate" alt="plate crop">
+      <div id="empty" class="empty">Chọn split có CSV review để bắt đầu.</div>
+    </div>
+    <div class="hint">Click ảnh để mở kích thước gốc ở tab mới.</div>
+    <div class="labels">
+      <div class="gtLine"><span class="cap">GT</span><span id="gt">—</span></div>
+      <div class="predLine"><span class="tag v">VietOCR</span><span id="vpred">—</span><span id="vconf" class="conf"></span></div>
+      <div class="predLine"><span class="tag c">CRNN</span><span id="cpred">—</span><span id="cconf" class="conf"></span></div>
+      <div id="flags" class="chips"></div>
+      <div id="meta" class="meta"></div>
+    </div>
+  </section>
+
+  <aside class="card panel">
+    <div class="progressRow">
+      <span id="progress">0 / 0</span>
+      <span id="priorityBadge" class="badge p3">—</span>
+    </div>
+    <div class="statusLine">Status: <span id="statusBadge" class="badge st">CHƯA REVIEW</span></div>
+    <label class="field">Corrected text
+      <input id="corrected" autocomplete="off" spellcheck="false" placeholder="Nhập text đúng...">
+    </label>
+    <label class="field">Note
+      <input id="note" autocomplete="off" placeholder="Ghi chú...">
+    </label>
+    <div class="buttons">
+      <button id="btnKeep" class="keep">KEEP</button>
+      <button id="btnCorrect" class="correct">CORRECT</button>
+      <button id="btnReject" class="reject">REJECT</button>
+      <button id="btnUnsure" class="unsure">UNSURE</button>
+    </div>
+    <div class="nav">
+      <button id="prev">◀ Trước</button>
+      <button id="next">Sau ▶</button>
+      <button id="skip">Bỏ qua</button>
+    </div>
+    <label class="auto"><input type="checkbox" id="autoNext" checked> Tự động sang mẫu tiếp</label>
+    <div id="stats" class="stats"></div>
+    <div class="help">
+      Phím tắt: <b>K</b>=KEEP, <b>C</b>=sửa (Enter lưu CORRECT), <b>R</b>=REJECT,
+      <b>U</b>=UNSURE, <b>←/→</b>=trước/sau.<br>
+      Status chỉ ghi vào CSV review. Label gốc chỉ đổi khi chạy
+      <code>scripts/apply_ocr_corrections.py --apply</code>.
+    </div>
+  </aside>
+</main>
+
+<div id="toast"></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const state = { split: "test", items: [], queue: [], index: 0 };
+
+  function toast(msg, type = "") {
+    const el = $("toast");
+    el.textContent = msg;
+    el.className = "show " + type;
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.className = ""; }, 2600);
+  }
+
+  function statusText(s) {
+    const x = (s || "").toUpperCase();
+    return x || "CHƯA REVIEW";
+  }
+
+  function confClass(v) {
+    const n = Number(v);
+    if (!isFinite(n)) return "";
+    if (n >= 0.95) return "good";
+    if (n >= 0.85) return "mid";
+    return "bad";
+  }
+
+  function matchesStatus(item, filter) {
+    const st = (item.status || "").toUpperCase();
+    if (filter === "all") return true;
+    if (filter === "unreviewed") return !st;
+    return st === filter;
+  }
+
+  function applyFilters() {
+    const p = $("priority").value;
+    const sf = $("statusFilter").value;
+    const flag = $("flagFilter").value.trim().toLowerCase();
+    const q = $("search").value.trim().toLowerCase();
+
+    state.queue = state.items.filter((it) => {
+      if (p !== "all" && String(it.priority) !== p) return false;
+      if (!matchesStatus(it, sf)) return false;
+      if (flag && !(it.flags || "").toLowerCase().includes(flag)) return false;
+      if (q) {
+        const hay = [it.target, it.v_pred, it.c_pred, it.rel_path, it.image]
+          .join(" ").toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }).sort((a, b) => {
+      const pa = Number(a.priority), pb = Number(b.priority);
+      if (pa !== pb) return pa - pb;
+      return Number(a.idx) - Number(b.idx);
+    });
+
+    state.index = 0;
+    render();
+    updateStats();
+  }
+
+  function updateStats() {
+    const counts = { "": 0, KEEP: 0, CORRECT: 0, REJECT: 0, UNSURE: 0 };
+    for (const it of state.items) {
+      const st = (it.status || "").toUpperCase();
+      if (st in counts) counts[st]++;
+      else counts[""]++;
+    }
+    $("stats").innerHTML = [
+      `<span>Tổng: ${state.items.length}</span>`,
+      `<span>Queue: ${state.queue.length}</span>`,
+      `<span>Chưa: ${counts[""]}</span>`,
+      `<span>KEEP: ${counts.KEEP}</span>`,
+      `<span>CORRECT: ${counts.CORRECT}</span>`,
+      `<span>REJECT: ${counts.REJECT}</span>`,
+      `<span>UNSURE: ${counts.UNSURE}</span>`,
+    ].join("");
+  }
+
+  function render() {
+    const img = $("plate");
+    const empty = $("empty");
+    if (!state.queue.length) {
+      img.style.display = "none";
+      img.removeAttribute("src");
+      empty.classList.remove("hidden");
+      empty.textContent = state.items.length
+        ? "Không có mẫu khớp filter hiện tại."
+        : "Chưa có dữ liệu. Chạy audit trước hoặc chọn split khác.";
+      $("gt").textContent = "—";
+      $("vpred").textContent = "—"; $("vconf").textContent = "";
+      $("cpred").textContent = "—"; $("cconf").textContent = "";
+      $("flags").innerHTML = ""; $("meta").textContent = "";
+      $("progress").textContent = "0 / 0";
+      $("priorityBadge").textContent = "—"; $("priorityBadge").className = "badge p3";
+      $("statusBadge").textContent = "CHƯA REVIEW"; $("statusBadge").className = "badge st";
+      $("corrected").value = ""; $("note").value = "";
+      for (const b of ["btnKeep","btnCorrect","btnReject","btnUnsure"]) $(b).classList.remove("active");
+      $("prev").disabled = true; $("next").disabled = true;
+      return;
+    }
+
+    const item = state.queue[state.index];
+    const src = "/image?path=" + encodeURIComponent(item.image || "");
+    img.onerror = () => toast("Không tải được ảnh: " + item.image, "error");
+    img.onclick = () => window.open(src, "_blank");
+    img.src = src;
+    img.style.display = "block";
+    empty.classList.add("hidden");
+
+    $("gt").textContent = item.target || "—";
+    $("vpred").textContent = item.v_pred || "—";
+    $("cpred").textContent = item.c_pred || "—";
+    $("vconf").textContent = item.v_conf ? `conf ${item.v_conf} · ${item.v_valid === "1" ? "valid" : "invalid"}` : "";
+    $("cconf").textContent = item.c_conf ? `conf ${item.c_conf} · ${item.c_valid === "1" ? "valid" : "invalid"}` : "";
+    $("vconf").className = "conf " + confClass(item.v_conf);
+    $("cconf").className = "conf " + confClass(item.c_conf);
+
+    const flags = (item.flags || "").split(";").filter(Boolean);
+    const fbox = $("flags");
+    fbox.innerHTML = "";
+    if (!flags.length) {
+      const s = document.createElement("span");
+      s.className = "chip"; s.textContent = "không flag"; fbox.appendChild(s);
+    } else {
+      for (const f of flags) {
+        const s = document.createElement("span");
+        s.className = "chip " + (f === "label_suspect" ? "red" : f.startsWith("dup_") || f === "source_split" ? "blue" : f.includes("wrong") || f.includes("disagree") ? "orange" : "");
+        s.textContent = f;
+        fbox.appendChild(s);
+      }
+    }
+
+    const prio = String(item.priority ?? "3");
+    $("priorityBadge").textContent = "P" + prio;
+    $("priorityBadge").className = "badge p" + prio;
+    const st = (item.status || "").toUpperCase();
+    $("statusBadge").textContent = statusText(st);
+    $("statusBadge").className = "badge st " + (st || "");
+
+    $("meta").textContent =
+      `${item.rel_path || ""} · shape=${item.shape || "?"} · len=${item.label_len || "?"}` +
+      ` · edit V=${item.edit_v ?? "?"} C=${item.edit_c ?? "?"}` +
+      ` · page=${item.page ?? "?"} idx=${item.idx ?? "?"}`;
+
+    $("corrected").value = item.corrected_text || item.target || "";
+    $("note").value = item.note || "";
+    $("progress").textContent = `${state.index + 1} / ${state.queue.length} · tổng ${state.items.length}`;
+
+    for (const [bid, s] of [["btnKeep","KEEP"],["btnCorrect","CORRECT"],["btnReject","REJECT"],["btnUnsure","UNSURE"]]) {
+      $(bid).classList.toggle("active", st === s);
+    }
+    $("prev").disabled = state.index <= 0;
+    $("next").disabled = state.index >= state.queue.length - 1;
+    document.title = `OCR Review — ${item.rel_path || ""}`;
+  }
+
+  async function loadSplit() {
+    state.split = $("split").value;
+    try {
+      const r = await fetch("/api/items?split=" + encodeURIComponent(state.split));
+      if (!r.ok) {
+        let msg = await r.text();
+        try { const j = JSON.parse(msg); msg = j.detail || msg; } catch (e) {}
+        state.items = []; state.queue = []; state.index = 0;
+        render(); updateStats();
+        toast(msg, "error");
+        return;
+      }
+      const data = await r.json();
+      state.items = data.items || [];
+      applyFilters();
+      toast(`Đã tải ${state.items.length} mẫu (${state.split})`);
+    } catch (e) {
+      toast("Lỗi tải dữ liệu: " + e, "error");
+    }
+  }
+
+  async function save(status) {
+    if (!state.queue.length) return;
+    const item = state.queue[state.index];
+    let corrected = item.corrected_text || "";
+    if (status === "CORRECT") {
+      corrected = $("corrected").value.trim();
+      if (!corrected) { toast("CORRECT cần text đúng", "error"); $("corrected").focus(); return; }
+    }
+    const note = $("note").value.trim();
+
+    try {
+      const r = await fetch("/api/update", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          split: state.split,
+          rel_path: item.rel_path,
+          status: status,
+          corrected_text: corrected,
+          note: note,
+        }),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) { toast(data.detail || "Lỗi lưu", "error"); return; }
+      Object.assign(item, data.item || {});
+      updateStats();
+      if (data.warnings && data.warnings.length) toast(data.warnings.join(" | "), "warn");
+      else toast("Đã lưu " + status);
+
+      const sf = $("statusFilter").value;
+      if (!matchesStatus(item, sf) && sf !== "all") {
+        state.queue.splice(state.index, 1);
+        if (state.index >= state.queue.length) state.index = Math.max(0, state.queue.length - 1);
+        render();
+      } else if ($("autoNext").checked && state.index < state.queue.length - 1) {
+        state.index += 1;
+        render();
+      } else {
+        render();
+      }
+    } catch (e) {
+      toast("Lỗi lưu: " + e, "error");
+    }
+  }
+
+  function move(step) {
+    if (!state.queue.length) return;
+    const ni = state.index + step;
+    if (ni < 0 || ni >= state.queue.length) { toast("Hết danh sách", "warn"); return; }
+    state.index = ni;
+    render();
+  }
+
+  // Events
+  $("split").addEventListener("change", loadSplit);
+  $("reload").addEventListener("click", loadSplit);
+  for (const id of ["priority", "statusFilter"]) $(id).addEventListener("change", applyFilters);
+  for (const id of ["flagFilter", "search"]) {
+    $(id).addEventListener("input", () => {
+      clearTimeout(window._filt);
+      window._filt = setTimeout(applyFilters, 180);
+    });
+  }
+
+  $("btnKeep").addEventListener("click", () => save("KEEP"));
+  $("btnCorrect").addEventListener("click", () => save("CORRECT"));
+  $("btnReject").addEventListener("click", () => {
+    if (confirm("REJECT mẫu này? Ảnh sẽ bị chuyển sang skipped khi apply.")) save("REJECT");
+  });
+  $("btnUnsure").addEventListener("click", () => save("UNSURE"));
+  $("prev").addEventListener("click", () => move(-1));
+  $("next").addEventListener("click", () => move(1));
+  $("skip").addEventListener("click", () => move(1));
+
+  $("corrected").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); save("CORRECT"); }
+    if (e.key === "Escape") e.target.blur();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    const tag = (e.target.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea" || tag === "select") return;
+    const k = e.key.toLowerCase();
+    if (k === "k") { e.preventDefault(); save("KEEP"); }
+    else if (k === "c") { e.preventDefault(); $("corrected").focus(); $("corrected").select(); }
+    else if (k === "u") { e.preventDefault(); save("UNSURE"); }
+    else if (k === "r") {
+      e.preventDefault();
+      if (confirm("REJECT mẫu này?")) save("REJECT");
+    } else if (e.key === "ArrowRight") { e.preventDefault(); move(1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); move(-1); }
+    else if (e.key === "Escape") { e.target.blur(); }
+  });
+
+  loadSplit();
+})();
+</script>
+</body>
+</html>
