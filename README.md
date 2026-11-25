@@ -137,19 +137,16 @@ python scripts/compare_ocr_checkpoints.py --model crnn \
 
 # Tune layout margin trên val (VietOCR)
 python scripts/tune_layout_vietocr.py --weights checkpoints/ocr/vietocr_final_best.pth --split val
-
-# Model soup (trung bình weights)
-python scripts/model_soup.py --model crnn \
-  --weights checkpoints/ocr/crnn_v2_best.pth checkpoints/ocr/crnn_v2_last.pth \
-  --out checkpoints/ocr/crnn_soup.pth
 ```
 
 Kết quả OCR lưu tại:
 - `results/evaluation/ocr/ocr_metrics.json`
 - `results/evaluation/ocr/per_sample_<model>.csv`
-- `results/train_logs/ocr/vietocr_clean/`, `results/train_logs/ocr/crnn_v2/`
 
-### Kết quả test (361 mẫu, KHÔNG deskew)
+### Kết quả test (361 mẫu cũ, KHÔNG deskew)
+
+> Số liệu dưới đây đo trên split test **trước khi merge** data_add (361 mẫu).
+> Test hiện tại có 492 mẫu; group test mới có 525 mẫu — không so sánh trực tiếp.
 
 | Model | Acc raw | CER raw | Acc post | CER post | Acc clean-text | Ghi chú |
 |---|---|---|---|---|---|---|
