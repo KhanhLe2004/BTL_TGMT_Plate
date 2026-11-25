@@ -53,8 +53,9 @@ Ngoài ra:
 > PARSeq dùng layout 1 dòng (2 dòng được hstack trước khi đưa vào model).
 >
 > Với biển 2 dòng, parser kết hợp **shape + số ký tự dòng trên/dưới + độ dài text**:
-> ô tô 5 số thường 3/5, xe máy 4 số cũ thường 4/4; 7 ký tự là 3/4 (ô tô cũ) hoặc 4/3
-> (xe máy 3 số cũ). Nếu không đủ chắc, parser giữ shape và ghi chú thay vì ép loại xe.
+> ô tô 5 số thường 3/5, xe máy 4 số cũ thường 4/4; 7 ký tự là 3/4 (ô tô cũ 4 số)
+> hoặc 2/5 (xe máy 3 số cũ, ví dụ 31 / 818-N1). Nếu không đủ chắc, parser giữ shape
+> và ghi chú thay vì ép loại xe.
 
 ## 📁 Cấu trúc dự án
 

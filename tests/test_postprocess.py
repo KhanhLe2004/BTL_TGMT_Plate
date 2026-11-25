@@ -137,13 +137,32 @@ def test_row_chars_override_shape_for_8char():
 
 
 def test_row_chars_override_shape_for_7char():
+    # 30A1234 là ô tô cũ 4 số (3/4); shape tall sai nhưng row-count xác nhận.
     info = pp.parse_plate("30A1234", plate_shape="tall", row_chars=(3, 4))
     assert info.plate_type == pp.PLATE_TYPE_CAR
     assert info.formatted == "30A-1234"
+    assert "đếm dòng 3/4" in info.note
 
-    info = pp.parse_plate("29D3763", plate_shape="car2row", row_chars=(4, 3))
+
+def test_7char_old_moto_2_5_layout():
+    # Xe máy 3 số cũ: top 2 số, bottom 5 ký tự.
+    # Raw 31818N1 (31 / 818-N1) đi qua _RE_MOTO_REV.
+    info = pp.parse_plate("31818N1", plate_shape="carA")
     assert info.plate_type == pp.PLATE_TYPE_MOTO
-    assert info.formatted == "29-D3-763"
+    assert info.formatted == "31-N1-818"
+    assert "2/5" in info.note
+
+    # Raw 31P4115 (31 / P4-115), shape tall -> xe máy.
+    info = pp.parse_plate("31P4115", plate_shape="tall", row_chars=(2, 5))
+    assert info.plate_type == pp.PLATE_TYPE_MOTO
+    assert info.formatted == "31-P4-115"
+
+
+def test_7char_row_count_2_5_noise_does_not_override_car():
+    # 30Y2788 thực tế là ô tô 3/4; count 2/5 là nhiễu, không được ép sang moto.
+    info = pp.parse_plate("30Y2788", plate_shape="carA", row_chars=(2, 5))
+    assert info.plate_type == pp.PLATE_TYPE_CAR
+    assert info.formatted == "30Y-2788"
 
 
 def test_row_chars_invalid_falls_back_to_shape():
