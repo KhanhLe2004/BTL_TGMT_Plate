@@ -1,7 +1,7 @@
 # 🚗 BTL — Nhận diện biển số xe Việt Nam (xe máy, xe máy điện, ô tô)
 
-Hệ thống **phát hiện (detection)** và **đọc (OCR)** biển số xe Việt Nam với **6 mô hình**
-(3 detection + 3 OCR), kèm web (FastAPI + React) để test sau khi huấn luyện.
+Hệ thống **phát hiện (detection)** và **đọc (OCR)** biển số xe Việt Nam với **7 mô hình**
+(3 detection + 4 OCR), kèm web (FastAPI + React) để test sau khi huấn luyện.
 
 ## ⚠️ Sửa lỗi quan trọng so với bản cũ
 
@@ -22,9 +22,10 @@ Ngoài ra:
 - Đã thêm augmentation mạnh, checkpoint mới (`vietocr_clean_best.pth`, `crnn_v2_best.pth`),
   và CRNN dùng backbone **VGG19-BN pretrained** (lấy từ checkpoint VietOCR đã học biển).
 
-> `deskew_plate` vẫn còn trong code nhưng **không còn được gọi** ở pipeline OCR.
-> Nếu cần xử lý biển nghiêng, hãy dùng augmentation khi train hoặc một bước rectify có
-> kiểm chứng confidence — đừng bật lại deskew cũ.
+> `src.ocr.preprocess.deskew_plate` (contour cũ) vẫn còn để tương thích import nhưng
+> **không còn được gọi**. Deskew mới nằm ở `src.ocr.orientation.deskew_plate`: ước lượng
+> góc bằng projection profile, chỉ xoay góc nhỏ và chỉ giữ nếu kết quả OCR tốt hơn;
+> đi kèm orientation TTA 0/90/180/270. Vì vậy không tái tạo lỗi deskew contour cũ.
 
 ## 🎯 Tổng quan mô hình
 
@@ -43,10 +44,13 @@ Ngoài ra:
 | Baseline | **PaddleOCR** | Zero-shot (pretrained, không train) | DBNet + SVTR/CTC |
 | Fine-tune 1 | **CRNN** | ⭐ Tự build PyTorch | VGG19-BN pretrained + BiLSTM + CTC |
 | Fine-tune 2 | **VietOCR** | Pretrained tiếng Việt → fine-tune | VGG19-BN + Seq2Seq Transformer |
+| Fine-tune 3 | **PARSeq** | Official `baudm/parseq` → fine-tune | ViT encoder + Transformer decoder (permuted LM) |
 
-> Crop OCR được **giữ nguyên** (không deskew). VietOCR thử 2 layout và chọn confidence cao;
-> PaddleOCR giữ ảnh 2 dòng để tự detect, upscale crop nhỏ ≥2× và tắt
-> doc-orientation/unwarping; CRNN tách 2 dòng theo shape rồi ghép ngang.
+> Crop OCR được deskew nhẹ + **orientation TTA 0/90/180/270** khi inference/eval
+> (tắt bằng `OCR_ORIENTATION=0` hoặc `--no-orientation`).
+> PaddleOCR giữ ảnh 2 dòng để tự detect, upscale crop nhỏ ≥2× và tắt doc-orientation/unwarping.
+> VietOCR thử 2 layout và chọn confidence cao; CRNN tách 2 dòng theo shape rồi ghép ngang;
+> PARSeq dùng layout 1 dòng (2 dòng được hstack trước khi đưa vào model).
 
 ## 📁 Cấu trúc dự án
 
@@ -57,7 +61,7 @@ BTL_Plate/
 ├── src/
 │   ├── data/              # Đọc labels, build charset, EDA
 │   ├── detection/         # base + yolov8n/ + yolov11s/ + retinanet/ (tự build)
-│   ├── ocr/               # base + paddleocr + crnn/ + vietocr/ + augment + postprocess
+│   ├── ocr/               # base + orientation + paddleocr + crnn/ + vietocr/ + parseq/ + augment + postprocess
 │   ├── pipeline/          # end_to_end: detect → crop → ocr → chuẩn hoá
 │   ├── evaluate/          # eval detection/ocr, biểu đồ, phân tích lỗi, benchmark
 │   └── utils/             # visualize, pipeline_viz, logger, common
@@ -98,6 +102,7 @@ python training/train_detection.py --model retinanet   # fine-tune 2 (tự build
 # OCR
 python -m src.ocr.crnn.train        # CRNN VGG + BiLSTM + CTC
 python -m src.ocr.vietocr.train     # VietOCR clean + augmentation
+python -m src.ocr.parseq.train      # PARSeq official fine-tune
 # PaddleOCR: baseline zero-shot, không cần train
 ```
 
@@ -106,6 +111,7 @@ Hoặc dùng entry point:
 ```bash
 python training/train_ocr_crnn.py
 python training/train_ocr_vietocr.py
+python training/train_ocr_parseq.py
 ```
 
 Checkpoint:
@@ -114,6 +120,8 @@ Checkpoint:
 - `checkpoints/ocr/crnn_v2_best.pth`, `crnn_v2_last.pth`, `crnn_soup.pth` — CRNN clean (best/last/soup)
 - `checkpoints/ocr/vietocr_clean_best.pth` — VietOCR clean epoch 3
 - `checkpoints/ocr/crnn_best_v1.pth`, `vietocr_best_v1.pth` — baseline tốt trước retrain
+- `checkpoints/ocr/parseq_best.pth` — PARSeq fine-tune (charset 32 ký tự VN); chưa có thì
+  `PARSeqModel` dùng pretrained official zero-shot, độ chính xác thấp hơn rõ rệt
 - `checkpoints/ocr/archive/` — các checkpoint lỗi cũ (không dùng)
 
 > Các checkpoint xấu trước đây đã được archive. Wrapper tự fallback:
@@ -125,7 +133,8 @@ Checkpoint:
 ```bash
 python -m src.evaluate.eval_detection     # mAP@0.5, mAP@0.5:0.95, P, R, FPS
 python -m src.evaluate.eval_ocr           # CER, Accuracy (raw/post, clean-text)
-python -m src.evaluate.benchmark          # Tốc độ từng model + 9 tổ hợp end-to-end
+python -m src.evaluate.eval_ocr --no-orientation   # tắt deskew + orientation TTA
+python -m src.evaluate.benchmark          # Tốc độ từng model + các tổ hợp detector×OCR
 python -m src.evaluate.plots              # Biểu đồ so sánh
 python -m src.evaluate.error_analysis     # Error cases + confusion matrix
 
@@ -192,7 +201,7 @@ npm run dev        # http://localhost:5173 (proxy /api → 8000)
 ```
 
 - **Trang Test**: upload ảnh → chọn detector + OCR → xem box, text, confidence, thời gian
-- **Trang So sánh**: chạy 3×3 = 9 tổ hợp trên 1 ảnh
+- **Trang So sánh**: chạy tất cả tổ hợp detector×OCR sẵn sàng (3×3 = 9; thêm PARSeq khi có checkpoint)
 - **Trang Lịch sử**: xem lại + export CSV
 
 API tự chọn checkpoint mới nếu có; nếu chưa train xong sẽ dùng baseline `*_best_v1.pth`.

@@ -1,4 +1,4 @@
-"""POST /api/compare — chạy tất cả tổ hợp detector×OCR (tối đa 3×3) trên 1 ảnh."""
+"""POST /api/compare - chạy tất cả tổ hợp detector×OCR sẵn sàng trên 1 ảnh."""
 from __future__ import annotations
 
 import uuid

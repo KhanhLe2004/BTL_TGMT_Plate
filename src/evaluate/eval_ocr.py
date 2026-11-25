@@ -9,8 +9,8 @@ Kết quả:
     results/evaluation/ocr/ocr_metrics.json
     results/evaluation/ocr/per_sample_<model>.csv
 
-Lưu ý: KHÔNG deskew (deskew làm hỏng 37% crop). Layout do model tự chọn
-(VietOCR maxconf, CRNN heuristic).
+Mặc định dùng deskew + orientation TTA 0/90/180/270.
+Tắt bằng --no-orientation.
 """
 from __future__ import annotations
 
@@ -41,6 +41,7 @@ OCR_MODELS = {
     "paddleocr": ("src.ocr.paddleocr_model", "PaddleOCRModel"),
     "crnn": ("src.ocr.crnn.model", "CRNNModel"),
     "vietocr": ("src.ocr.vietocr.model", "VietOCRModel"),
+    "parseq": ("src.ocr.parseq.model", "PARSeqModel"),
 }
 
 
@@ -53,7 +54,7 @@ def _clean_text_subset(labels: list) -> set[str]:
     return {t for _, t in labels if t not in seen}
 
 
-def evaluate_ocr(key: str, labels: list, limit: int = 0) -> dict:
+def evaluate_ocr(key: str, labels: list, limit: int = 0, orientation: bool = True) -> dict:
     module_name, cls_name = OCR_MODELS[key]
     module = importlib.import_module(module_name)
     OcrCls = getattr(module, cls_name)
@@ -70,24 +71,32 @@ def evaluate_ocr(key: str, labels: list, limit: int = 0) -> dict:
         image = imread_unicode(img_path)
         shape = shape_from_crop(image)
         try:
-            result = ocr.recognize(image, plate_shape=shape)
+            if orientation:
+                result = ocr.recognize_oriented(image, plate_shape=shape)
+            else:
+                result = ocr.recognize(image, plate_shape=shape)
             text = result.text
             char_confs = result.char_confidences
             conf = result.confidence
+            shape_used = result.plate_shape or shape
+            orientation_deg = int(result.orientation_deg)
+            deskew_angle = float(result.deskew_angle)
         except Exception as e:  # pragma: no cover - log lỗi từng ảnh
             log.warning("Lỗi đọc %s: %s", img_path.name, e)
             text, char_confs, conf = "", [], 0.0
+            shape_used = shape
+            orientation_deg, deskew_angle = 0, 0.0
 
         # Canonical hoá GIỐNG pipeline: repair text → parse → repair shape conflict.
         repaired, _ = repair_plate_text(text, char_confs)
-        plate = parse_plate(repaired, plate_shape=shape)
-        conflict_text, _ = repair_shape_conflict(repaired, char_confs, shape)
+        plate = parse_plate(repaired, plate_shape=shape_used)
+        conflict_text, _ = repair_shape_conflict(repaired, char_confs, shape_used)
         if conflict_text != repaired:
-            plate = parse_plate(conflict_text, plate_shape=shape)
+            plate = parse_plate(conflict_text, plate_shape=shape_used)
 
         preds_raw.append(text)
         preds_post.append(plate.formatted)
-        targets_post.append(parse_plate(target, plate_shape=shape).formatted)
+        targets_post.append(parse_plate(target, plate_shape=shape_used).formatted)
         confs.append(float(conf))
         valid_flags.append(bool(plate.is_valid))
         rows.append(
@@ -97,6 +106,8 @@ def evaluate_ocr(key: str, labels: list, limit: int = 0) -> dict:
                 "pred_raw": text,
                 "pred_post": plate.formatted,
                 "confidence": round(float(conf), 6),
+                "orientation": orientation_deg,
+                "deskew_angle": round(deskew_angle, 2),
                 "valid": int(bool(plate.is_valid)),
                 "correct_raw": int(text == target),
                 "correct_post": int(plate.formatted == targets_post[-1]),
@@ -142,6 +153,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default="all", choices=["all", *OCR_MODELS.keys()])
     parser.add_argument("--limit", type=int, default=0, help="giới hạn số mẫu (0 = tất cả)")
+    parser.add_argument("--no-orientation", action="store_true", help="tắt deskew + 4-rotation TTA")
     args = parser.parse_args()
 
     labels = read_ocr_labels(TEST_LABELS)
@@ -158,7 +170,9 @@ def main() -> None:
             results = {}
 
     for key in keys:
-        results[key] = evaluate_ocr(key, labels, args.limit)
+        results[key] = evaluate_ocr(
+            key, labels, args.limit, orientation=not args.no_orientation
+        )
 
     with open(out, "w", encoding="utf-8") as f:
         json.dump(results, f, ensure_ascii=False, indent=2)

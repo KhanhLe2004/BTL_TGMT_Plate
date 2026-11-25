@@ -39,6 +39,7 @@ OCR_MODELS = {
     "paddleocr": ("src.ocr.paddleocr_model", "PaddleOCRModel"),
     "crnn": ("src.ocr.crnn.model", "CRNNModel"),
     "vietocr": ("src.ocr.vietocr.model", "VietOCRModel"),
+    "parseq": ("src.ocr.parseq.model", "PARSeqModel"),
 }
 
 
@@ -114,7 +115,7 @@ def analyze_model(key: str, labels: list, charset: str, limit: int = 10) -> None
     right_items: list[tuple[str, np.ndarray, bool, str, str]] = []
     for img_path, target in labels:
         image = imread_unicode(img_path)
-        result = ocr.recognize(image, plate_shape=shape_from_crop(image))
+        result = ocr.recognize_oriented(image, plate_shape=shape_from_crop(image))
         pred = result.text
         preds.append(pred)
         targets.append(target)

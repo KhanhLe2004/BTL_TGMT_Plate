@@ -1,0 +1,30 @@
+# PARSeq official (baudm/parseq) — fine-tune trên charset biển số VN
+vocab: "0123456789ABCDEFGHKLMNPRSTUVXYZĐ"
+
+# Input model gốc
+img_h: 32
+img_w: 128
+max_label_length: 25
+decode_ar: true
+refine_iters: 1
+
+# Data split (đang là group split 80/10/10)
+data:
+  train_labels: dataset/ocr_dataset/labels/train.txt
+  val_labels: dataset/ocr_dataset/labels/val.txt
+  test_labels: dataset/ocr_dataset/labels/test.txt
+
+train:
+  epochs: 30
+  patience: 8
+  batch: 16
+  workers: 0
+  lr: 0.0007
+  warmup_pct: 0.075
+  weight_decay: 0.0
+  device: cuda
+  seed: 42
+  precision: 16-mixed
+  pretrained_url: https://github.com/baudm/parseq/releases/download/v1.0.0/parseq-bb5792a6.pt
+  output: checkpoints/ocr/parseq_best.pth
+  log_dir: results/train_logs/ocr/parseq

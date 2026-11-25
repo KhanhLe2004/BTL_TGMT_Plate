@@ -27,7 +27,7 @@ MAX_ZIP_UNCOMPRESSED = 250 * 1024 * 1024    # 250 MB
 
 # Model manager: số model tối đa giữ trong VRAM cùng lúc (6GB VRAM)
 MAX_DETECTORS_LOADED = 2
-MAX_OCR_LOADED = 3   # /api/compare chạy 3 OCR; giữ đủ để không reload liên tục
+MAX_OCR_LOADED = 4   # compare có thể chạy 4 OCR khi PARSeq có checkpoint; giữ đủ để không reload liên tục
 
 # Đăng kí mô hình: tên → (module, class, weights, config)
 DETECTOR_REGISTRY = {
@@ -80,5 +80,12 @@ OCR_REGISTRY = {
             else CHECKPOINTS_DIR / "ocr" / "vietocr_best_v1.pth"
         ),
         "config": CONFIGS_DIR / "ocr" / "vietocr.yaml",
+    },
+    "parseq": {
+        "module": "src.ocr.parseq.model",
+        "cls": "PARSeqModel",
+        # Chỉ ready khi đã fine-tune; zero-shot official không phù hợp biển VN.
+        "weights": CHECKPOINTS_DIR / "ocr" / "parseq_best.pth",
+        "config": CONFIGS_DIR / "ocr" / "parseq.yaml",
     },
 }

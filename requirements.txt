@@ -20,6 +20,9 @@ paddleocr>=3.7
 # VietOCR fine-tune: dùng kiến trúc + pretrained weights, tự viết vòng lặp train
 vietocr>=0.3.5
 einops
+# PARSeq official (torch.hub baudm/parseq) cần Lightning + timm
+pytorch-lightning>=2.0
+timm>=0.9
 
 # ---------- Computer vision / data ----------
 opencv-python>=4.9

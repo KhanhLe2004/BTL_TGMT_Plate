@@ -1,4 +1,4 @@
-"""Benchmark tốc độ: từng model riêng lẻ + 9 tổ hợp detector×OCR end-to-end.
+"""Benchmark tốc độ: từng model riêng lẻ + các tổ hợp detector×OCR end-to-end.
 
 Chạy:  python -m src.evaluate.benchmark [--images N]
 Kết quả: results/evaluation/benchmark/benchmark.json
@@ -34,6 +34,7 @@ OCR_MODELS = {
     "paddleocr": ("src.ocr.paddleocr_model", "PaddleOCRModel"),
     "crnn": ("src.ocr.crnn.model", "CRNNModel"),
     "vietocr": ("src.ocr.vietocr.model", "VietOCRModel"),
+    "parseq": ("src.ocr.parseq.model", "PARSeqModel"),
 }
 
 
@@ -97,7 +98,7 @@ def main() -> None:
         result["ocr"][key] = {"mean_ms": round(float(np.mean(times)), 2), "fps": round(1000 / float(np.mean(times)), 1)}
         ocr.unload()
 
-    # ---------- 9 tổ hợp end-to-end ----------
+    # ---------- Tổ hợp detector×OCR end-to-end ----------
     for dkey, dspec in DETECTORS.items():
         if not (PROJECT_ROOT / dspec[2]).exists():
             continue

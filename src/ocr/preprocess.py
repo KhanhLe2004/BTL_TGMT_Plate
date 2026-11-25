@@ -27,7 +27,8 @@ def deskew_plate(
     từ 42.4% lên 71.2% và CRNN từ 1.2% lên 52.7% (không train lại).
 
     Giữ hàm để tương thích import cũ; chỉ dùng nếu thực sự muốn thử nghiệm
-    và phải kiểm chứng confidence OCR trước/sau.
+    và phải kiểm chứng confidence OCR trước/sau. Deskew mới dùng chung cho
+    VietOCR/CRNN/PARSeq nằm ở ``src.ocr.orientation.deskew_plate``.
     """
     if image is None or not isinstance(image, np.ndarray) or image.size == 0:
         return image

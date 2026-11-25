@@ -28,6 +28,8 @@ class PlatePrediction:
     detect_confidence: float = 1.0
     crop: np.ndarray | None = None  # ảnh crop (BGR), phục vụ visualize
     plate_color: PlateColorInfo = field(default_factory=PlateColorInfo)  # màu nền biển
+    ocr_orientation: int = 0        # 0/90/180/270 do orientation TTA chọn
+    ocr_deskew_angle: float = 0.0   # góc deskew đã áp dụng
 
 
 @dataclass
@@ -120,24 +122,30 @@ def run_pipeline(
         if crop is None or crop.size == 0:
             continue
 
-        # KHÔNG deskew: hàm cũ xoay theo contour nền và làm hỏng crop.
+        # Orientation-aware: deskew + 4 hướng (tắt bằng OCR_ORIENTATION=0)
         # Hình dạng biển: cùng helper với dataset/eval (một nguồn duy nhất)
         shape = shape_from_crop(crop)
 
         t1 = time.perf_counter()
-        ocr_result: OcrResult = ocr.recognize(crop, plate_shape=shape)
+        import os
+
+        if os.getenv("OCR_ORIENTATION", "1") != "0":
+            ocr_result: OcrResult = ocr.recognize_oriented(crop, plate_shape=shape)
+        else:
+            ocr_result = ocr.recognize(crop, plate_shape=shape)
         ocr_ms += (time.perf_counter() - t1) * 1000.0
+        shape_used = ocr_result.plate_shape or shape
 
         # Tự sửa lỗi OCR bằng confidence từng ký tự (P3)
         repaired_text, repair_note = repair_plate_text(ocr_result.text, ocr_result.char_confidences)
-        plate = parse_plate(repaired_text, plate_shape=shape)
+        plate = parse_plate(repaired_text, plate_shape=shape_used)
 
         # Sửa mâu thuẫn hình dạng (biển rộng nhưng đọc thành xe máy 5 số...)
         conflict_text, conflict_note = repair_shape_conflict(
-            repaired_text, ocr_result.char_confidences, shape
+            repaired_text, ocr_result.char_confidences, shape_used
         )
         if conflict_text != repaired_text:
-            plate = parse_plate(conflict_text, plate_shape=shape)
+            plate = parse_plate(conflict_text, plate_shape=shape_used)
             repaired_text = conflict_text
             repair_note = "; ".join(n for n in (repair_note, conflict_note) if n)
 
@@ -154,6 +162,8 @@ def run_pipeline(
                 detect_confidence=box.confidence,
                 crop=crop,
                 plate_color=color_info,
+                ocr_orientation=ocr_result.orientation_deg,
+                ocr_deskew_angle=ocr_result.deskew_angle,
             )
         )
 

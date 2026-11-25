@@ -27,6 +27,8 @@ def plates_to_dicts(result) -> list[dict]:
                 "confidence": round(p.ocr_confidence, 4),
                 "char_confidences": [round(c, 4) for c in p.char_confidences],
                 "detect_confidence": round(p.detect_confidence, 4),
+                "ocr_orientation": int(p.ocr_orientation),
+                "ocr_deskew_angle": round(float(p.ocr_deskew_angle), 2),
                 "plate_color": p.plate_color.color,
                 "plate_color_label": p.plate_color.label,
                 "plate_color_note": p.plate_color.note,

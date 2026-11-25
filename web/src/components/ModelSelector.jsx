@@ -8,6 +8,7 @@ const OCR_NAMES = {
   paddleocr: "PaddleOCR (zero-shot)",
   crnn: "CRNN (tự build)",
   vietocr: "VietOCR (fine-tune)",
+  parseq: "PARSeq (fine-tune)",
 };
 
 export default function ModelSelector({ models, detector, ocr, onDetector, onOcr, showOcr = true, disabled = false }) {
