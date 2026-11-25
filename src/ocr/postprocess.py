@@ -8,7 +8,7 @@ Quy tắc theo Thông tư 24/2023/TT-BCA + các định dạng cũ vẫn lưu h�
   - Xe máy (2023+): 29AA-123.45     (2 CHỮ CÁI sê-ri, 9 kí tự)
   - Xe máy 5 số   : 59-X1-123.45    (2010–2023, 9 kí tự)
   - Xe máy 4 số cũ: 29-P4-1234      (1996–2010, 8 kí tự, biển 2 dòng)
-  - Xe máy 3 số cũ: 29-P4-115       (trước 1996, 7 kí tự, biển 2 dòng)
+  - Xe máy 3 số cũ: 29-115-P4       (trước 1996, 7 kí tự, biển 2 dòng)
   - Xe máy <50cc  : 29AA-1234       (8 kí tự: 2 chữ cái + 4 số)
   - Xe máy điện   : 29-MĐ1-123.45   (10 kí tự — SÊ-RI MĐ CHỈ CHO XE MÁY ĐIỆN)
   - Quân đội      : TM-2576         (2 chữ cái + 4 số)
@@ -124,10 +124,10 @@ _RE_MOTO_50CC = re.compile(rf"^(\d{{2}})([{_SERIES}]{{2}})(\d{{4}})$")
 _RE_8CHAR_AMB = re.compile(rf"^(\d{{2}})([{_SERIES}])(\d{{5}})$")
 # 7 kí tự, 1 chữ + 4 số: NHẬP NHẰNG giữa:
 #   - ô tô cũ 4 số (29D-3763, biển 1 dòng)
-#   - xe máy 3 số cũ (29-D3-763, biển 2 dòng)
+#   - xe máy 3 số cũ (29-763-D3, biển 2 dòng, bố cục 2/5)
 _RE_7CHAR_AMB = re.compile(rf"^(\d{{2}})([{_SERIES}])(\d{{4}})$")
 # 7 kí tự, 2 dòng: xe máy 3 số cũ có bố cục 2/5 (top 2 số, bottom 5 ký tự):
-#   31 / 818-N1 -> raw 31818N1 -> 31-N1-818
+#   31 / 818-N1 -> raw 31818N1 -> 31-818-N1
 # (không phải định dạng chuẩn — chỉ dùng sửa lỗi thứ tự đọc của OCR/nhãn)
 _RE_MOTO_REV = re.compile(rf"^(\d{{2}})(\d{{3}})([{_SERIES}])(\d)$")
 
@@ -345,7 +345,7 @@ def parse_plate(
     if m:
         # Dạng 2 số + 1 chữ + 4 số:
         #   - ô tô cũ 4 số (30Y-2788): top 3 / bottom 4
-        #   - xe máy 3 số cũ (31-P4-115): top 2 / bottom 5
+        #   - xe máy 3 số cũ (31-115-P4): top 2 / bottom 5
         # Row-count 7 ký tự dễ nhiễu nên chỉ dùng để xác nhận ô tô (3/4);
         # xe máy 3 số cũ dạng 2/5 thường có raw 31818N1 -> _RE_MOTO_REV.
         hint = _row_char_type_hint(cleaned, row_chars)
@@ -356,7 +356,7 @@ def parse_plate(
         )
         if hint != "car" and plate_shape in MOTO_LIKE_SHAPES:
             info.plate_type = PLATE_TYPE_MOTO
-            info.formatted = f"{m[1]}-{m[2]}{m[3][0]}-{m[3][1:]}"
+            info.formatted = f"{m[1]}-{m[3][1:]}-{m[2]}{m[3][0]}"
             info.note = f"xe máy 3 số cũ — nếu là ô tô cũ: {m[1]}{m[2]}-{m[3]}"
         else:
             info.plate_type = PLATE_TYPE_CAR
@@ -364,7 +364,7 @@ def parse_plate(
             if hint == "car":
                 info.note = f"ô tô cũ 4 số ({hint_note})"
             elif plate_shape is None:
-                info.note = f"có thể là xe máy cũ: {m[1]}-{m[2]}{m[3][0]}-{m[3][1:]}"
+                info.note = f"có thể là xe máy cũ: {m[1]}-{m[3][1:]}-{m[2]}{m[3][0]}"
         info.is_valid = True
         _check_province(cleaned, info)
         return info
@@ -373,7 +373,7 @@ def parse_plate(
     if m:
         # Bố cục 2/5: top 2 số, bottom 5 ký tự (vd 31 / 818-N1).
         info.plate_type = PLATE_TYPE_MOTO
-        info.formatted = f"{m[1]}-{m[3]}{m[4]}-{m[2]}"
+        info.formatted = f"{m[1]}-{m[2]}-{m[3]}{m[4]}"
         info.is_valid = True
         info.note = (
             f"xe máy 3 số cũ (bố cục 2/5: "

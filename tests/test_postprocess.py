@@ -96,7 +96,7 @@ def test_7char_ambiguous():
     # vuông/cao → xe máy 3 số cũ
     info = pp.parse_plate("29D3763", plate_shape="square")
     assert info.plate_type == pp.PLATE_TYPE_MOTO
-    assert info.formatted == "29-D3-763"
+    assert info.formatted == "29-763-D3"
 
 
 def test_shape_from_ratio():
@@ -149,13 +149,13 @@ def test_7char_old_moto_2_5_layout():
     # Raw 31818N1 (31 / 818-N1) đi qua _RE_MOTO_REV.
     info = pp.parse_plate("31818N1", plate_shape="carA")
     assert info.plate_type == pp.PLATE_TYPE_MOTO
-    assert info.formatted == "31-N1-818"
+    assert info.formatted == "31-818-N1"
     assert "2/5" in info.note
 
-    # Raw 31P4115 (31 / P4-115), shape tall -> xe máy.
+    # Raw 31P4115 (31 / P4-115), shape tall -> xe máy, chuẩn hoá 31-115-P4.
     info = pp.parse_plate("31P4115", plate_shape="tall", row_chars=(2, 5))
     assert info.plate_type == pp.PLATE_TYPE_MOTO
-    assert info.formatted == "31-P4-115"
+    assert info.formatted == "31-115-P4"
 
 
 def test_7char_row_count_2_5_noise_does_not_override_car():
@@ -202,14 +202,14 @@ def test_moto_50cc():
 def test_moto_old_3digit():
     info = pp.parse_plate("31P4115", plate_shape="tall")
     assert info.plate_type == pp.PLATE_TYPE_MOTO
-    assert info.formatted == "31-P4-115"
+    assert info.formatted == "31-115-P4"
 
 
 def test_moto_reversed_order_2row():
-    # Nhãn đảo thứ tự dòng của biển 2 dòng — sửa về 31-P4-115
+    # Nhãn đảo thứ tự dòng của biển 2 dòng - sửa về 31-115-P4
     info = pp.parse_plate("31115P4")
     assert info.plate_type == pp.PLATE_TYPE_MOTO
-    assert info.formatted == "31-P4-115"
+    assert info.formatted == "31-115-P4"
 
 
 # ---------- XE MÁY ĐIỆN ----------
