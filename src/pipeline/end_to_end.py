@@ -12,8 +12,15 @@ import numpy as np
 from src.detection.base import BaseDetector, Box
 from src.ocr.base import BaseOCR, OcrResult
 from src.ocr.plate_color import PlateColorInfo, classify_plate_color
-from src.ocr.postprocess import PlateInfo, parse_plate, repair_plate_text, repair_shape_conflict
+from src.ocr.postprocess import (
+    PlateInfo,
+    normalize_raw,
+    parse_plate,
+    repair_plate_text,
+    repair_shape_conflict,
+)
 from src.ocr.preprocess import count_row_chars, shape_from_crop
+from src.pipeline.vehicle_context import infer_vehicle_type
 
 
 @dataclass
@@ -28,6 +35,7 @@ class PlatePrediction:
     detect_confidence: float = 1.0
     crop: np.ndarray | None = None  # ảnh crop (BGR), phục vụ visualize
     plate_color: PlateColorInfo = field(default_factory=PlateColorInfo)  # màu nền biển
+    vehicle_type: str | None = None  # "car"/"moto" từ ngữ cảnh phương tiện
     ocr_orientation: int = 0        # 0/90/180/270 do orientation TTA chọn
     ocr_deskew_angle: float = 0.0   # góc deskew đã áp dụng
 
@@ -147,20 +155,43 @@ def run_pipeline(
 
         # Tự sửa lỗi OCR bằng confidence từng ký tự (P3)
         repaired_text, repair_note = repair_plate_text(ocr_result.text, ocr_result.char_confidences)
-        plate = parse_plate(repaired_text, plate_shape=shape_used, row_chars=row_chars)
+        color_info = classify_plate_color(crop)
+
+        # 8 ký tự, 2 dòng: 3/5 là ô tô rõ; các bố cục còn lại (4/4, 0/0…)
+        # có thể là ô tô cũ hoặc xe máy cũ → dùng ngữ cảnh xe.
+        vehicle_type = None
+        cleaned = normalize_raw(repaired_text)
+        clear_car = (
+            row_chars is not None
+            and row_chars[0] <= 3
+            and row_chars[1] >= 5
+        )
+        if len(cleaned) == 8 and shape_used != "wide" and not clear_car:
+            vehicle_type = infer_vehicle_type(image, box, color_info.color)
+
+        plate = parse_plate(
+            repaired_text,
+            plate_shape=shape_used,
+            row_chars=row_chars,
+            vehicle_type=vehicle_type,
+        )
 
         # Sửa mâu thuẫn hình dạng (biển rộng nhưng đọc thành xe máy 5 số...)
         conflict_text, conflict_note = repair_shape_conflict(
             repaired_text, ocr_result.char_confidences, shape_used, row_chars=row_chars
         )
         if conflict_text != repaired_text:
-            plate = parse_plate(conflict_text, plate_shape=shape_used, row_chars=row_chars)
+            plate = parse_plate(
+                conflict_text,
+                plate_shape=shape_used,
+                row_chars=row_chars,
+                vehicle_type=vehicle_type,
+            )
             repaired_text = conflict_text
             repair_note = "; ".join(n for n in (repair_note, conflict_note) if n)
 
         if repair_note:
             plate.note = (plate.note + "; " if plate.note else "") + repair_note
-        color_info = classify_plate_color(crop)
         result.plates.append(
             PlatePrediction(
                 box=box,
@@ -171,6 +202,7 @@ def run_pipeline(
                 detect_confidence=box.confidence,
                 crop=crop,
                 plate_color=color_info,
+                vehicle_type=vehicle_type,
                 ocr_orientation=ocr_result.orientation_deg,
                 ocr_deskew_angle=ocr_result.deskew_angle,
             )

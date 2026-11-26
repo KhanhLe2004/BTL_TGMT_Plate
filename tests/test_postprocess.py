@@ -165,6 +165,32 @@ def test_7char_row_count_2_5_noise_does_not_override_car():
     assert info.formatted == "30Y-2788"
 
 
+def test_vehicle_context_car_4_4():
+    # 99H1 / 5541: cùng text/shape với moto, nhưng context nói ô tô.
+    info = pp.parse_plate(
+        "99H15541", plate_shape="motoMid", row_chars=(4, 4), vehicle_type="car"
+    )
+    assert info.plate_type == pp.PLATE_TYPE_CAR
+    assert info.formatted == "99H1-5541"
+    assert "ngữ cảnh" in info.note
+
+
+def test_vehicle_context_moto_4_4():
+    info = pp.parse_plate(
+        "99H15541", plate_shape="car2row", row_chars=(4, 4), vehicle_type="moto"
+    )
+    assert info.plate_type == pp.PLATE_TYPE_MOTO
+    assert info.formatted == "99-H1-5541"
+
+
+def test_vehicle_context_car_3_5():
+    info = pp.parse_plate(
+        "99H15541", plate_shape="wide", row_chars=(3, 5), vehicle_type="car"
+    )
+    assert info.plate_type == pp.PLATE_TYPE_CAR
+    assert info.formatted == "99H-155.41"
+
+
 def test_row_chars_invalid_falls_back_to_shape():
     info = pp.parse_plate("29A03494", plate_shape="motoMid", row_chars=(0, 0))
     assert info.plate_type == pp.PLATE_TYPE_MOTO

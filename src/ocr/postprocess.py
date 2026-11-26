@@ -213,6 +213,7 @@ def parse_plate(
     raw_text: str,
     plate_shape: str | None = None,
     row_chars: tuple[int, int] | None = None,
+    vehicle_type: str | None = None,
 ) -> PlateInfo:
     """Phân tích chuỗi thô của OCR → PlateInfo (định dạng + loại xe).
 
@@ -229,6 +230,8 @@ def parse_plate(
             Dùng để phân biệt 8 ký tự ô tô 5 số (3/5) vs xe máy 4 số cũ (4/4).
             Với 7 ký tự, ô tô cũ 4 số là 3/4; xe máy 3 số cũ có bố cục 2/5
             nhưng raw (vd 31818N1) đi qua _RE_MOTO_REV.
+        vehicle_type: "car"/"moto" lấy từ ngữ cảnh phương tiện (detector/classifier).
+            Với 8 ký tự 4/4, đây là tín hiệu quyết định vì text/shape giống nhau.
     """
     raw = raw_text.strip()
     cleaned = normalize_raw(raw)
@@ -309,14 +312,28 @@ def parse_plate(
     m = _RE_8CHAR_AMB.fullmatch(cleaned)
     if m:
         # 8 ký tự 1 chữ (vd "30A62539" ô tô / "66N27139" xe máy cũ):
-        #   ưu tiên số ký tự dòng trên/dưới, sau đó mới đến 5 dải hình dạng.
+        #   ưu tiên ngữ cảnh phương tiện, rồi số ký tự dòng, cuối cùng là shape.
         hint = _row_char_type_hint(cleaned, row_chars)
         hint_note = (
             f"đếm dòng {row_chars[0]}/{row_chars[1]}"
             if hint is not None and row_chars is not None
             else ""
         )
-        if hint == "moto" or (hint is None and plate_shape in MOTO_LIKE_SHAPES):
+        if vehicle_type == "car":
+            info.plate_type = PLATE_TYPE_CAR
+            # 4/4: ô tô cũ 2 ký tự series + 4 số (99H1-5541).
+            # 3/5: ô tô 1 chữ + 5 số (99H-155.41).
+            if row_chars is not None and row_chars[0] >= 4 and row_chars[1] >= 4:
+                info.formatted = f"{m[1]}{m[2]}{m[3][0]}-{m[3][1:]}"
+                info.note = "ô tô 4 số cũ (2 ký tự series, ngữ cảnh phương tiện)"
+            else:
+                info.formatted = f"{m[1]}{m[2]}-{_format_tail(m[3])}"
+                info.note = "ô tô 2 dòng (ngữ cảnh phương tiện)"
+        elif vehicle_type == "moto":
+            info.plate_type = PLATE_TYPE_MOTO
+            info.formatted = f"{m[1]}-{m[2]}{m[3][0]}-{m[3][1:]}"
+            info.note = "xe máy 4 số cũ (ngữ cảnh phương tiện)"
+        elif hint == "moto" or (hint is None and plate_shape in MOTO_LIKE_SHAPES):
             info.plate_type = PLATE_TYPE_MOTO
             info.formatted = f"{m[1]}-{m[2]}{m[3][0]}-{m[3][1:]}"
             if hint == "moto":

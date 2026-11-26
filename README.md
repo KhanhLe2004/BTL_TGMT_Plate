@@ -56,6 +56,11 @@ Ngoài ra:
 > ô tô 5 số thường 3/5, xe máy 4 số cũ thường 4/4; 7 ký tự là 3/4 (ô tô cũ 4 số)
 > hoặc 2/5 (xe máy 3 số cũ, ví dụ 31 / 818-N1). Nếu không đủ chắc, parser giữ shape
 > và ghi chú thay vì ép loại xe.
+>
+> Riêng ca **8 ký tự, 4/4** (text/shape giống nhau giữa ô tô cũ và xe máy cũ), pipeline
+> dùng thêm **ngữ cảnh phương tiện**: YOLOv8n COCO phát hiện car/motorcycle quanh biển,
+> fallback theo màu biển (vàng/xanh/đỏ thiên về ô tô). Tắt bằng `VEHICLE_CONTEXT=0`.
+> Ví dụ ô tô 2 ký tự series: `99H1-5541`; xe máy 4 số cũ: `99-H1-5541`.
 
 ## 📁 Cấu trúc dự án
 
