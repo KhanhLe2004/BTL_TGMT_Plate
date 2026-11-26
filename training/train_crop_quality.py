@@ -128,7 +128,8 @@ def main() -> None:
 
     set_seed(42)
     log_dir = ensure_dir(PROJECT_ROOT / "results" / "train_logs" / "ocr" / "crop_quality")
-    setup_logger("crop_quality", log_file=log_dir / "train.log")
+    global log
+    log = setup_logger("crop_quality", log_file=log_dir / "train.log")
     items, bad = build_items()
     log.info("bad=%d normal=%d", sum(1 for _, y in items if y == 1),
              sum(1 for _, y in items if y == 0))

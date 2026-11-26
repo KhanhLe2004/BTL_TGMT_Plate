@@ -66,6 +66,7 @@ Ngoài ra:
 > nhưng **bỏ OCR, text để trống**, đánh dấu `ocr_skipped=true`. Checkpoint MobileNetV3-Small
 > `checkpoints/ocr/crop_quality.pth`; train bằng `python training/train_crop_quality.py`.
 > Tắt bằng `OCR_QUALITY_GATE=0`; chỉnh ngưỡng bằng `OCR_QUALITY_THRESHOLD` (mặc định lấy từ checkpoint).
+> Ngưỡng 0.85: trên val/test ~1% crop sạch bị bỏ nhầm; crop cắt mạnh/mờ/nhỏ bị bỏ OCR.
 
 ## 📁 Cấu trúc dự án
 
