@@ -18,7 +18,7 @@ train:
   epochs: 30
   patience: 8
   batch: 16
-  workers: 0
+  workers: 4                    # 4 worker ổn định (8 gây lỗi shm.dll trên Windows)
   lr: 0.0007
   warmup_pct: 0.075
   weight_decay: 0.0

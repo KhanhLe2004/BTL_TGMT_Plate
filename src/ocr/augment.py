@@ -167,7 +167,8 @@ def random_blur_noise(
         out = cv2.filter2D(out, -1, kernel)
     if random.random() < noise_p:
         sigma = random.uniform(1.0, 8.0)
-        noise = np.random.normal(0, sigma, out.shape).astype(np.float32)
+        rng = np.random.default_rng(random.getrandbits(32))
+        noise = rng.standard_normal(size=out.shape, dtype=np.float32) * sigma
         out = np.clip(out.astype(np.float32) + noise, 0, 255).astype(np.uint8)
     return out
 

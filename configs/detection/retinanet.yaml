@@ -19,8 +19,8 @@ train:
   epochs: 40
   patience: 10                  # early stopping theo val mAP@0.5
   imgsz: 640
-  batch: 8                      # two-stage memory (FPN multi-level)
-  workers: 2                    # RAM đã ổn → tăng tốc load data
+  batch: 4                      # workers=2: batch 4 vừa 6GB (peak ~1.9GB)
+  workers: 2                    # giảm theo yêu cầu, tránh lỗi worker/shm
   lr: 0.0001
   weight_decay: 0.0001
   focal_alpha: 0.25

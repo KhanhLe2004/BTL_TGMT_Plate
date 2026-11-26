@@ -193,6 +193,43 @@ Kết quả OCR lưu tại:
 > Muốn vượt 85% một cách bền vững cần thêm dữ liệu thật/synthetic, review nhãn (99.8% nhãn
 > đang ở trạng thái REVIEW) và có thể tăng độ phân giải/độ lớn model.
 
+### Kết quả retrain 2026-11-26 (group split 4195/524/525)
+
+Detection — test 401 ảnh / 591 box:
+
+| Model | mAP@0.5 | mAP@0.5:0.95 | So với bản cũ |
+|---|---:|---:|---|
+| YOLOv8n | **0.9058** | **0.7077** | tốt hơn (0.9030 / 0.7002) |
+| YOLOv11s | **0.9069** | 0.6544 | mAP50 nhỉnh hơn; mAP50-95 thấp hơn (0.6859) |
+| RetinaNet | **0.8082** | **0.6222** | tốt hơn rõ (0.6899 / 0.4887) |
+
+OCR — test 525 crop:
+
+| Model | Acc | CER | Quyết định |
+|---|---:|---:|---|
+| CRNN final cũ | **78.67%** | **0.0636** | giữ bản cũ |
+| CRNN v2 mới | 55.81% | 0.1260 | không promote |
+| VietOCR final cũ | **73.33%** | **0.0885** | giữ bản cũ |
+| VietOCR clean mới | 49.14% | 0.1846 | không promote |
+| **PARSeq fine-tune** | **85.33%** raw / 83.43% post | **0.0327** raw / 0.0431 post | giữ bản mới |
+
+> CRNN/VietOCR mới train lại từ pretrained/backbone nhưng chưa warm-start từ checkpoint cũ,
+> nên kém hơn. Muốn cải thiện cần fine-tune tiếp từ `crnn_final_best.pth` /
+> `vietocr_final_best.pth` với LR thấp thay vì train lại từ đầu.
+
+Benchmark end-to-end (30 ảnh; PaddleOCR chạy CPU):
+
+| Tổ hợp | ms/ảnh |
+|---|---:|
+| RetinaNet + PARSeq | **680** |
+| YOLOv8n + PARSeq | 958 |
+| RetinaNet + CRNN | 1099 |
+| YOLOv11s + PARSeq | 1123 |
+| YOLOv8n + CRNN | 1574 |
+| YOLOv11s + CRNN | 1769 |
+| YOLOv11s + VietOCR | 4701 |
+| YOLOv8n + PaddleOCR | ~37.500 |
+
 ## 🌐 Chạy hệ thống web
 
 ```bash

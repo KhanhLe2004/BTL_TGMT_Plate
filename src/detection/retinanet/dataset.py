@@ -97,6 +97,8 @@ def build_dataloader(split: str, img_size: int, batch: int, workers: int = 2) ->
         collate_fn=collate_fn,
         pin_memory=True,
         drop_last=shuffle,  # tránh batch 1 ảnh gây bất ổn BN
+        persistent_workers=workers > 0,
+        prefetch_factor=4 if workers > 0 else None,
     )
 
 

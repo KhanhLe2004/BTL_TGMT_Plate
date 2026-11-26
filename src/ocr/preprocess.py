@@ -272,6 +272,22 @@ def _find_row_split(
     return gray.shape[0] // 2, False
 
 
+def limit_image_side(image: np.ndarray, max_side: int = 1280) -> np.ndarray:
+    """Giới hạn cạnh dài ảnh crop trước augmentation (tránh MemoryError)."""
+    if image is None or not isinstance(image, np.ndarray) or image.size == 0:
+        return image
+    h, w = image.shape[:2]
+    longest = max(h, w)
+    if longest <= max_side:
+        return image
+    scale = max_side / float(longest)
+    return cv2.resize(
+        image,
+        (max(1, int(round(w * scale))), max(1, int(round(h * scale)))),
+        interpolation=cv2.INTER_AREA,
+    )
+
+
 def split_two_rows(image: np.ndarray) -> np.ndarray:
     """Tách biển 2 dòng thành 1 dòng (hstack top | bottom).
 

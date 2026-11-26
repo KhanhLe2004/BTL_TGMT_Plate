@@ -45,7 +45,7 @@ train:
   img_h: 32
   img_w: 128                    # giữ đúng phân phối checkpoint gốc
   batch: 24
-  workers: 0
+  workers: 4                    # 4 worker ổn định (8 gây lỗi shm.dll trên Windows)
   lr: 0.00004                   # stage 2: mạnh hơn stage 1
   cnn_lr_scale: 0.2
   freeze_cnn_epochs: 0          # CNN đã unfreeze từ epoch 4

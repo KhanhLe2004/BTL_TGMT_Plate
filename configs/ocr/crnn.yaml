@@ -38,7 +38,7 @@ train:
   epochs: 60
   patience: 12
   batch: 24
-  workers: 0
+  workers: 4                    # 4 worker ổn định (8 gây lỗi shm.dll trên Windows)
   lr: 0.001
   backbone_lr_scale: 0.1
   freeze_backbone_epochs: 2

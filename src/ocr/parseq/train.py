@@ -24,7 +24,7 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.data.ocr_labels import read_ocr_labels  # noqa: E402
 from src.ocr.augment import augment_plate  # noqa: E402
-from src.ocr.preprocess import shape_from_crop, to_single_line  # noqa: E402
+from src.ocr.preprocess import limit_image_side, shape_from_crop, to_single_line  # noqa: E402
 from src.utils.common import (  # noqa: E402
     PROJECT_ROOT as ROOT,
     ensure_dir,
@@ -53,6 +53,7 @@ class PlateDataset(Dataset):
         image = imread_unicode(path)
         shape = shape_from_crop(image)
         image = to_single_line(image, shape)  # 2 dòng -> hstack
+        image = limit_image_side(image, 1280)
         if self.augment:
             image = augment_plate(image, strength="normal")
         rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
@@ -111,10 +112,14 @@ def main() -> None:
     train_loader = DataLoader(
         train_ds, batch_size=int(t_cfg["batch"]), shuffle=True,
         num_workers=int(t_cfg.get("workers", 0)), pin_memory=device == "cuda",
+        persistent_workers=int(t_cfg.get("workers", 0)) > 0,
+        prefetch_factor=4 if int(t_cfg.get("workers", 0)) > 0 else None,
     )
     val_loader = DataLoader(
         val_ds, batch_size=int(t_cfg["batch"]), shuffle=False,
         num_workers=int(t_cfg.get("workers", 0)), pin_memory=device == "cuda",
+        persistent_workers=int(t_cfg.get("workers", 0)) > 0,
+        prefetch_factor=4 if int(t_cfg.get("workers", 0)) > 0 else None,
     )
     log.info("Train: %d | Val: %d", len(train_ds), len(val_ds))
 

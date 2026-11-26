@@ -20,7 +20,7 @@ from torch.utils.data import DataLoader, Dataset
 
 from src.data.ocr_labels import read_ocr_labels
 from src.ocr.augment import augment_plate
-from src.ocr.preprocess import shape_from_crop, split_two_rows
+from src.ocr.preprocess import limit_image_side, shape_from_crop, split_two_rows
 from src.utils.common import imread_unicode, resize_pad
 from src.utils.logger import get_logger
 
@@ -78,6 +78,7 @@ class OCRDataset(Dataset):
         image = imread_unicode(img_path)
         shape = self._shape(img_path, image)
         image = self._apply_layout(image, shape)
+        image = limit_image_side(image, 1280)
         if self.augment:
             image = augment_plate(image, strength=self.strength)
 
@@ -136,4 +137,6 @@ def build_dataloader(
         collate_fn=collate_fn,
         pin_memory=True,
         drop_last=shuffle,
+        persistent_workers=workers > 0,
+        prefetch_factor=4 if workers > 0 else None,
     )
