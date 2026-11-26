@@ -20,7 +20,7 @@ export default function App() {
           <div>
             <h1 className="text-xl font-bold text-primary-400">🚗 Nhận diện biển số xe Việt Nam</h1>
             <p className="text-xs text-slate-400">
-              3 Detector (YOLOv8n · YOLOv11s · RetinaNet) × 3 OCR (PaddleOCR · CRNN · VietOCR) — ô tô, xe máy, xe máy điện
+              3 Detector (YOLOv8n · YOLOv11s · RetinaNet) × 3 OCR (CRNN · VietOCR · PARSeq) — ô tô, xe máy, xe máy điện
             </p>
           </div>
           <nav className="flex gap-1 rounded-xl bg-dark-800 p-1">
