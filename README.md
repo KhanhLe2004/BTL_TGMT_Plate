@@ -235,6 +235,12 @@ Benchmark end-to-end (30 ảnh; PaddleOCR chạy CPU):
 | YOLOv11s + VietOCR | 4701 |
 | YOLOv8n + PaddleOCR | ~37.500 |
 
+> Fast path: pipeline chạy hướng 0° trước; nếu kết quả hợp lệ và confidence ≥ `OCR_FAST_CONF`
+> (mặc định 0.88) thì trả ngay, chỉ thử 90/180/270 khi kết quả yếu. Trên mẫu test,
+> YOLOv11s + PARSeq ~160 ms/ảnh và YOLOv11s + VietOCR ~550 ms/ảnh (warm).
+> `/api/compare` mặc định bỏ PaddleOCR (CPU rất chậm); thêm `?include_paddleocr=true` nếu cần,
+> và detector chỉ chạy 1 lần cho mỗi detector rồi tái dùng box cho các OCR.
+
 ## 🌐 Chạy hệ thống web
 
 ```bash

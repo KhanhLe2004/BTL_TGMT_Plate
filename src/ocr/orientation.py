@@ -1,13 +1,13 @@
 """Deskew + orientation TTA dùng chung cho VietOCR / CRNN / PARSeq.
 
 - Deskew: ước lượng góc nghiêng nhỏ bằng projection profile của text
-  (black-hat + Otsu), xoay thẳng nếu góc đủ lớn và đủ chắc.
-- Orientation TTA: thử 0/90/180/270, chọn kết quả theo parse hợp lệ + confidence;
-  sau đó thử thêm candidate đã deskew để không làm giảm kết quả crop đang đúng.
+  (Otsu inverse), xoay thẳng nếu góc đủ lớn và đủ chắc.
+- Orientation TTA: fast path 0° trước; chỉ thử 90/180/270 khi kết quả yếu.
 - Không sửa label/dataset; chỉ dùng lúc inference/eval.
 """
 from __future__ import annotations
 
+import os
 import time
 from dataclasses import replace
 
@@ -142,6 +142,16 @@ def _score_result(text: str, conf: float, shape: str) -> float:
     return float(conf) + valid + length
 
 
+def _fast_confident(r: OcrResult, shape: str, fast_conf: float) -> bool:
+    if r.confidence < fast_conf:
+        return False
+    try:
+        plate = parse_plate(r.text, plate_shape=shape)
+    except Exception:
+        return False
+    return bool(plate.is_valid) and 5 <= len(plate.cleaned) <= 10
+
+
 def recognize_oriented(
     ocr: BaseOCR,
     image: np.ndarray,
@@ -149,36 +159,50 @@ def recognize_oriented(
     use_deskew: bool = True,
     use_tta: bool = True,
     max_angle: float = 20.0,
+    fast_conf: float | None = None,
 ) -> OcrResult:
-    """Nhận diện crop với deskew + 4 hướng, chọn kết quả tốt nhất."""
+    """Nhận diện crop với deskew + orientation TTA.
+
+    Fast path: chạy 0° trước; nếu kết quả hợp lệ và confidence cao thì trả
+    ngay, không chạy 90/180/270. Chỉ TTA khi kết quả yếu/nghi ngờ.
+    """
     if image is None or image.size == 0:
         return OcrResult(text="", confidence=0.0)
 
-    total_ms = 0.0
+    if fast_conf is None:
+        try:
+            fast_conf = float(os.getenv("OCR_FAST_CONF", "0.88"))
+        except ValueError:
+            fast_conf = 0.88
 
-    # Không TTA: deskew rồi nhận diện 1 lần.
-    if not use_tta:
-        base, deskew_angle = image, 0.0
-        if use_deskew:
-            try:
-                base, deskew_angle = deskew_plate(image, max_angle=max_angle)
-            except Exception as e:
-                log.warning("deskew lỗi: %s", e)
-        shape = plate_shape or shape_from_crop(base)
-        t0 = time.perf_counter()
-        r = ocr.recognize(base, plate_shape=shape)
-        total_ms += (time.perf_counter() - t0) * 1000.0
+    total_ms = 0.0
+    base, deskew_angle = image, 0.0
+    if use_deskew:
+        try:
+            base, deskew_angle = deskew_plate(image, max_angle=max_angle)
+        except Exception as e:
+            log.warning("deskew lỗi: %s", e)
+            base, deskew_angle = image, 0.0
+
+    shape0 = plate_shape or shape_from_crop(base)
+    t0 = time.perf_counter()
+    r0 = ocr.recognize(base, plate_shape=shape0)
+    total_ms += (time.perf_counter() - t0) * 1000.0
+
+    if not use_tta or _fast_confident(r0, shape0, fast_conf):
         return replace(
-            r,
+            r0,
             orientation_deg=0,
             deskew_angle=deskew_angle,
-            plate_shape=shape,
+            plate_shape=shape0,
             time_ms=total_ms,
         )
 
-    # Bước 1: orientation TTA trên ảnh gốc.
-    best: tuple[float, int, OcrResult, str, np.ndarray] | None = None
-    for deg, variant in orientation_variants(image):
+    score0 = _score_result(r0.text, r0.confidence, shape0) + 0.03
+    best: tuple[float, int, OcrResult, str] = (score0, 0, r0, shape0)
+    for deg, variant in orientation_variants(base):
+        if deg == 0:
+            continue
         shape = shape_from_crop(variant)
         try:
             t0 = time.perf_counter()
@@ -188,57 +212,10 @@ def recognize_oriented(
             log.warning("OCR lỗi hướng %d: %s", deg, e)
             continue
         score = _score_result(r.text, r.confidence, shape)
-        # Ưu tiên nhẹ hướng gốc khi điểm gần nhau.
-        if deg == 0:
-            score += 0.03
-        if best is None or score > best[0]:
-            best = (score, deg, r, shape, variant)
+        if score > best[0]:
+            best = (score, deg, r, shape)
 
-    if best is None:
-        return OcrResult(text="", confidence=0.0)
-
-    tta_deg, tta_variant = best[1], best[4]
-    deskew_angle = 0.0
-
-    def _run_deskew(variant: np.ndarray, deg: int, angle: float) -> None:
-        nonlocal best, deskew_angle, total_ms
-        deskewed = _rotate(variant, angle)
-        dshape = shape_from_crop(deskewed)
-        try:
-            t0 = time.perf_counter()
-            r2 = ocr.recognize(deskewed, plate_shape=dshape)
-            total_ms += (time.perf_counter() - t0) * 1000.0
-        except Exception as e:
-            log.warning("OCR lỗi sau deskew: %s", e)
-            return
-        score2 = _score_result(r2.text, r2.confidence, dshape)
-        if deg == 0:
-            score2 += 0.03
-        if score2 > best[0]:
-            best = (score2, deg, r2, dshape, deskewed)
-            deskew_angle = angle
-
-    if use_deskew:
-        # Candidate A: deskew ảnh gốc 0° (trường hợp phổ biến: biển hơi nghiêng).
-        try:
-            angle0 = estimate_plate_angle(image, max_angle=max_angle)
-        except Exception as e:
-            log.warning("deskew lỗi: %s", e)
-            angle0 = 0.0
-        if abs(angle0) >= _MIN_DESKEW_ANGLE:
-            _run_deskew(image, 0, angle0)
-
-        # Candidate B: deskew theo hướng TTA thắng (biển xoay 90/180/270 + nghiêng).
-        if tta_deg != 0:
-            try:
-                angle_b = estimate_plate_angle(tta_variant, max_angle=max_angle)
-            except Exception as e:
-                log.warning("deskew lỗi: %s", e)
-                angle_b = 0.0
-            if abs(angle_b) >= _MIN_DESKEW_ANGLE:
-                _run_deskew(tta_variant, tta_deg, angle_b)
-
-    _, deg, r, shape, _ = best
+    _, deg, r, shape = best
     return replace(
         r,
         orientation_deg=deg,

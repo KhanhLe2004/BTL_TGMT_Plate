@@ -1,6 +1,7 @@
 """POST /api/compare - chạy tất cả tổ hợp detector×OCR sẵn sàng trên 1 ảnh."""
 from __future__ import annotations
 
+import time
 import uuid
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
@@ -16,13 +17,17 @@ router = APIRouter(tags=["compare"])
 
 
 @router.post("/api/compare", response_model=CompareResponse)
-def compare(file: UploadFile = File(...)) -> dict:
+def compare(file: UploadFile = File(...), include_paddleocr: bool = False) -> dict:
     image = _read_image(file)
 
     from api.services.model_manager import model_manager
 
     detectors = [d["name"] for d in model_manager.available_detectors() if d["ready"]]
-    ocrs = [o["name"] for o in model_manager.available_ocrs() if o["ready"]]
+    ocrs = [
+        o["name"]
+        for o in model_manager.available_ocrs()
+        if o["ready"] and (include_paddleocr or o["name"] != "paddleocr")
+    ]
     if not detectors or not ocrs:
         raise HTTPException(status_code=409, detail="Chưa có checkpoint sẵn sàng — train mô hình trước")
 
@@ -34,6 +39,9 @@ def compare(file: UploadFile = File(...)) -> dict:
         for dname in detectors:
             try:
                 det = model_manager.get_detector(dname)
+                t0 = time.perf_counter()
+                boxes = det.detect(image)
+                detect_ms = (time.perf_counter() - t0) * 1000.0
             except Exception as e:
                 for oname in ocrs:
                     combinations.append(
@@ -44,7 +52,10 @@ def compare(file: UploadFile = File(...)) -> dict:
             for oname in ocrs:
                 try:
                     ocr = model_manager.get_ocr(oname)
-                    result = run_pipeline(image, det, ocr)
+                    # Detect 1 lần cho cả detector, tái dùng box cho mọi OCR.
+                    result = run_pipeline(
+                        image, det, ocr, boxes=boxes, detect_ms=detect_ms
+                    )
                     annotated = annotate_result(result)
                     combinations.append(
                         {

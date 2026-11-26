@@ -95,6 +95,8 @@ def run_pipeline(
     detector: BaseDetector,
     ocr: BaseOCR,
     det_conf_thresh: float = 0.25,
+    boxes: list[Box] | None = None,
+    detect_ms: float = 0.0,
 ) -> PipelineResult:
     """Chạy toàn bộ pipeline trên 1 ảnh BGR.
 
@@ -103,6 +105,8 @@ def run_pipeline(
         detector: đã load weights
         ocr: đã load weights
         det_conf_thresh: ngưỡng confidence cho detector
+        boxes: box có sẵn (dùng cho compare để detect 1 lần, OCR nhiều model)
+        detect_ms: thời gian detect đã đo (nếu boxes có sẵn)
 
     Returns:
         PipelineResult chứa danh sách PlatePrediction.
@@ -110,12 +114,13 @@ def run_pipeline(
     import time
 
     t0 = time.perf_counter()
-    boxes = detector.detect(image, conf_thresh=det_conf_thresh)
+    if boxes is None:
+        boxes = detector.detect(image, conf_thresh=det_conf_thresh)
+        detect_ms = (time.perf_counter() - t0) * 1000.0
     # Loại box trùng + box quá nhỏ/rỗng (tránh crop rỗng làm crash OCR)
     from src.detection.utils import filter_small
 
     boxes = filter_small(dedup_boxes(boxes), min_w=4, min_h=4)
-    detect_ms = (time.perf_counter() - t0) * 1000.0
 
     result = PipelineResult(
         image=image,
