@@ -61,6 +61,11 @@ Ngoài ra:
 > dùng thêm **ngữ cảnh phương tiện**: YOLOv8n COCO phát hiện car/motorcycle quanh biển,
 > fallback theo màu biển (vàng/xanh/đỏ thiên về ô tô). Tắt bằng `VEHICLE_CONTEXT=0`.
 > Ví dụ ô tô 2 ký tự series: `99H1-5541`; xe máy 4 số cũ: `99-H1-5541`.
+>
+> **Quality gate**: crop giống `dataset/ocr_dataset/skipped` (partial/cut/mờ/nhỏ) vẫn được giữ box
+> nhưng **bỏ OCR, text để trống**, đánh dấu `ocr_skipped=true`. Checkpoint MobileNetV3-Small
+> `checkpoints/ocr/crop_quality.pth`; train bằng `python training/train_crop_quality.py`.
+> Tắt bằng `OCR_QUALITY_GATE=0`; chỉnh ngưỡng bằng `OCR_QUALITY_THRESHOLD` (mặc định lấy từ checkpoint).
 
 ## 📁 Cấu trúc dự án
 
@@ -113,6 +118,7 @@ python training/train_detection.py --model retinanet   # fine-tune 2 (tự build
 python -m src.ocr.crnn.train        # CRNN VGG + BiLSTM + CTC
 python -m src.ocr.vietocr.train     # VietOCR clean + augmentation
 python -m src.ocr.parseq.train      # PARSeq official fine-tune
+python training/train_crop_quality.py  # quality gate crop skipped/partial
 # PaddleOCR: baseline zero-shot, không cần train
 ```
 

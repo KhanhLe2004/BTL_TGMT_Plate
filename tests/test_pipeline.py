@@ -2,7 +2,6 @@
 import sys
 from pathlib import Path
 
-import cv2
 import numpy as np
 import pytest
 
@@ -62,7 +61,7 @@ def test_preprocess_crop(image):
 
 
 def test_run_pipeline(image):
-    result = run_pipeline(image, FakeDetector(), FakeOCR())
+    result = run_pipeline(image, FakeDetector(), FakeOCR(), quality_gate=False)
     assert len(result.plates) == 1
     p = result.plates[0]
     assert p.raw_text == "29N192511"
@@ -72,8 +71,35 @@ def test_run_pipeline(image):
     assert result.total_time_ms > 0
 
 
+def test_quality_gate_skips_ocr(image, monkeypatch):
+    """Crop bị gate xấu: giữ box, không gọi OCR, text rỗng."""
+    calls = {"recognize": 0, "oriented": 0}
+
+    class CountingOCR(FakeOCR):
+        def recognize(self, image, plate_shape=None):
+            calls["recognize"] += 1
+            return super().recognize(image, plate_shape)
+
+        def recognize_oriented(self, image, plate_shape=None):
+            calls["oriented"] += 1
+            return super().recognize_oriented(image, plate_shape)
+
+    monkeypatch.setattr("src.pipeline.end_to_end.is_bad_crop", lambda crop: True)
+    result = run_pipeline(image, FakeDetector(), CountingOCR())
+
+    assert calls == {"recognize": 0, "oriented": 0}
+    assert len(result.plates) == 1
+    p = result.plates[0]
+    assert p.ocr_skipped
+    assert p.box.width > 0 and p.box.height > 0  # vẫn giữ box
+    assert p.raw_text == ""
+    assert p.plate.cleaned == "" and p.plate.formatted == ""
+    assert not p.plate.is_valid
+    assert p.ocr_confidence == 0.0
+
+
 def test_annotate_result(image):
-    result = run_pipeline(image, FakeDetector(), FakeOCR())
+    result = run_pipeline(image, FakeDetector(), FakeOCR(), quality_gate=False)
     annotated = annotate_result(result)
     assert annotated.shape == image.shape
 
@@ -89,5 +115,5 @@ class FakeDetectorDup(FakeDetector):
 
 
 def test_dedup_boxes_pipeline(image):
-    result = run_pipeline(image, FakeDetectorDup(), FakeOCR())
+    result = run_pipeline(image, FakeDetectorDup(), FakeOCR(), quality_gate=False)
     assert len(result.plates) == 1  # box trùng bị loại

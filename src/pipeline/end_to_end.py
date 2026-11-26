@@ -20,6 +20,7 @@ from src.ocr.postprocess import (
     repair_shape_conflict,
 )
 from src.ocr.preprocess import count_row_chars, shape_from_crop
+from src.ocr.quality import is_bad_crop
 from src.pipeline.vehicle_context import infer_vehicle_type
 
 
@@ -36,6 +37,7 @@ class PlatePrediction:
     crop: np.ndarray | None = None  # ảnh crop (BGR), phục vụ visualize
     plate_color: PlateColorInfo = field(default_factory=PlateColorInfo)  # màu nền biển
     vehicle_type: str | None = None  # "car"/"moto" từ ngữ cảnh phương tiện
+    ocr_skipped: bool = False       # crop bị quality gate bỏ OCR
     ocr_orientation: int = 0        # 0/90/180/270 do orientation TTA chọn
     ocr_deskew_angle: float = 0.0   # góc deskew đã áp dụng
 
@@ -97,6 +99,7 @@ def run_pipeline(
     det_conf_thresh: float = 0.25,
     boxes: list[Box] | None = None,
     detect_ms: float = 0.0,
+    quality_gate: bool = True,
 ) -> PipelineResult:
     """Chạy toàn bộ pipeline trên 1 ảnh BGR.
 
@@ -133,6 +136,24 @@ def run_pipeline(
     for box in boxes:
         crop = crop_plate(image, box)
         if crop is None or crop.size == 0:
+            continue
+
+        # Quality gate: giống skipped/partial → giữ box, bỏ OCR, text rỗng.
+        if quality_gate and is_bad_crop(crop):
+            color_info = classify_plate_color(crop)
+            plate = PlateInfo(raw="", cleaned="", note="crop không đủ biển — bỏ OCR")
+            result.plates.append(
+                PlatePrediction(
+                    box=box,
+                    raw_text="",
+                    plate=plate,
+                    ocr_confidence=0.0,
+                    detect_confidence=box.confidence,
+                    crop=crop,
+                    plate_color=color_info,
+                    ocr_skipped=True,
+                )
+            )
             continue
 
         # Orientation-aware: deskew + 4 hướng (tắt bằng OCR_ORIENTATION=0)
@@ -223,7 +244,10 @@ def annotate_result(result: PipelineResult) -> np.ndarray:
     from src.utils.visualize import draw_boxes
 
     boxes = [p.box.xyxy for p in result.plates]
-    texts = [p.plate.formatted for p in result.plates]
-    confs = [p.ocr_confidence for p in result.plates]
+    texts = [
+        p.plate.formatted or ("Bỏ OCR" if p.ocr_skipped else "")
+        for p in result.plates
+    ]
+    confs = [None if p.ocr_skipped else p.ocr_confidence for p in result.plates]
     types = [p.plate.plate_type for p in result.plates]
     return draw_boxes(result.image, boxes, texts=texts, confidences=confs, plate_types=types)

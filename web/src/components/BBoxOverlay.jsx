@@ -89,11 +89,16 @@ export function PlateResultList({ plates }) {
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className={`text-xl font-bold tracking-wider ${p.is_valid ? "text-primary-400" : "text-amber-400"}`}>
-                  {p.plate_text}
+                  {p.plate_text || (p.ocr_skipped ? "—" : p.plate_text)}
                 </span>
                 <div className="flex items-center gap-1.5">
                   <PlateColorBadge color={p.plate_color} label={p.plate_color_label} />
                   <PlateTypeBadge type={p.plate_type} />
+                  {p.ocr_skipped && (
+                    <span className="rounded-full bg-slate-600 px-2 py-0.5 text-xs font-semibold text-slate-100">
+                      Bỏ OCR
+                    </span>
+                  )}
                 </div>
               </div>
               {p.plate_color_note && (

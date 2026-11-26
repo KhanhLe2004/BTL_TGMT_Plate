@@ -73,7 +73,7 @@ export default function ComparePage() {
                       ) : (
                         c.plates.map((p, j) => (
                           <span key={j} className={`mr-2 font-mono font-bold ${p.is_valid ? "text-green-400" : "text-red-400"}`}>
-                            {p.plate_text}
+                            {p.plate_text || (p.ocr_skipped ? "(bỏ OCR)" : "—")}
                           </span>
                         ))
                       )}
