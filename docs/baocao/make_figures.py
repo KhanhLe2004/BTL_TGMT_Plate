@@ -502,6 +502,10 @@ def main() -> None:
     fig_parseq_layout()
     fig_parseq_examples()
     fig_benchmark()
+    # Hình kiến trúc 2-1..2-5 (script riêng, cùng thư mục).
+    from make_architecture_figures import main as make_arch
+
+    make_arch()
     print("Done:", OUT)
 
 

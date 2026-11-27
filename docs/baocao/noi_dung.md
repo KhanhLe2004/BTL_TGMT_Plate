@@ -157,6 +157,8 @@ Hai hộp được coi là khớp khi IoU = |A ∩ B| / |A ∪ B| đạt ngưỡ
 
 YOLOv8n scratch dùng kiến trúc YOLOv8n nguyên bản nhưng khởi tạo ngẫu nhiên. Mô hình gồm backbone CSPDarknet, neck PAN-FPN và head decoupled anchor-free. Backbone dùng các khối **C2f** để tăng luồng gradient; các lớp Conv stride 2 tạo các mức đặc trưng P1–P5. Khối **SPPF** ở P5 gộp thông tin đa tỉ lệ. Neck PAN-FPN kết hợp đặc trưng ngữ nghĩa mạnh ở P5 với độ phân giải cao ở P3. Head dự đoán trực tiếp hộp và lớp tại ba mức P3/P4/P5, dùng DFL với `reg_max = 16`, không dùng anchor. Với input 640, mô hình có **3,16 triệu tham số** và khoảng **8,7 GFLOPs**.
 
+::figure hinh/f21_yolov8n_arch.png | Hình 2 - 1. Kiến trúc tổng quan YOLOv8n dùng cho cả scratch và COCO; head dự đoán tại P3/P4/P5 | 15.5
+
 ::table Bảng 2 - 1. Luồng tensor đầy đủ của YOLOv8n scratch (input 640)
 | Stage | Module | Kích thước ra |
 |---|---|---|
@@ -177,7 +179,7 @@ YOLOv8n scratch dùng kiến trúc YOLOv8n nguyên bản nhưng khởi tạo ng�
 
 ### 2.1.2. Kiến trúc YOLOv8n COCO
 
-YOLOv8n COCO dùng **cùng kiến trúc và luồng tensor** với YOLOv8n scratch; điểm khác duy nhất là trọng số khởi tạo từ COCO và head được thay cho 1 lớp biển số. Mô hình có **3,14 triệu tham số**, khoảng **8,7 GFLOPs**, đóng vai trò transfer 1.
+YOLOv8n COCO dùng **cùng kiến trúc và luồng tensor** với YOLOv8n scratch (Hình 2 - 1, Bảng 2 - 1); điểm khác duy nhất là trọng số khởi tạo từ COCO và head được thay cho 1 lớp biển số. Mô hình có **3,14 triệu tham số**, khoảng **8,7 GFLOPs**, đóng vai trò transfer 1.
 
 ::table Bảng 2 - 2. Luồng tensor đầy đủ của YOLOv8n COCO (input 640)
 | Stage | Module | Kích thước ra |
@@ -197,7 +199,9 @@ YOLOv8n COCO dùng **cùng kiến trúc và luồng tensor** với YOLOv8n scrat
 
 ### 2.1.3. Kiến trúc YOLOv11s COCO
 
-YOLOv11s COCO thay khối C2f bằng **C3k2** và bổ sung **C2PSA** sau SPPF. C3k2 chia nhánh nhiều hơn để tăng dung lượng đặc trưng; C2PSA áp dụng attention theo vị trí/kênh, giúp mô hình tập trung vào vùng biển. Backbone rộng hơn (hệ số width 0,50), neck vẫn là PAN-FPN và head vẫn là decoupled anchor-free. Với input 640, mô hình có **9,43 triệu tham số** và khoảng **21,4 GFLOPs**, khởi tạo từ COCO và đóng vai trò transfer 2.
+YOLOv11s COCO thay khối C2f bằng **C3k2** và bổ sung **C2PSA** sau SPPF. C3k2 chia nhánh nhiều hơn để tăng dung lượng đặc trưng; C2PSA áp dụng attention theo vị trí/kênh, giúp mô hình tập trung vào vùng biển. Backbone rộng hơn (hệ số width 0,50), neck vẫn là PAN-FPN và head vẫn là decoupled anchor-free. Với input 640, mô hình có **9,43 triệu tham số** và khoảng **21,4 GFLOPs**, khởi tạo từ COCO và đóng vai trò transfer 2. Kiến trúc tổng quan ở Hình 2 - 2.
+
+::figure hinh/f22_yolov11s_arch.png | Hình 2 - 2. Kiến trúc tổng quan YOLOv11s với C3k2, SPPF và C2PSA | 15.5
 
 ::table Bảng 2 - 3. Luồng tensor đầy đủ của YOLOv11s COCO (input 640)
 | Stage | Module | Kích thước ra |
@@ -237,7 +241,9 @@ Biển số là chuỗi có độ dài thay đổi, nên nhận dạng là bài 
 
 ### 2.2.1. Kiến trúc CRNN baseline
 
-CRNN baseline nhận ảnh xám **1×32×128**, đi qua CNN tự build để tạo chuỗi đặc trưng theo chiều rộng, sau đó BiLSTM hai chiều học ngữ cảnh và CTC giải mã thành chuỗi ký tự. CNN giảm chiều cao về 1 và giữ 32 vị trí theo chiều rộng; mỗi vị trí có 512 đặc trưng. Tầng fully connected cho 33 đầu ra (32 ký tự + blank), huấn luyện bằng CTC với `blank = 0`. Mô hình có **10,03 triệu tham số** và không dùng pretrained.
+CRNN baseline nhận ảnh xám **1×32×128**, đi qua CNN tự build để tạo chuỗi đặc trưng theo chiều rộng, sau đó BiLSTM hai chiều học ngữ cảnh và CTC giải mã thành chuỗi ký tự. CNN giảm chiều cao về 1 và giữ 32 vị trí theo chiều rộng; mỗi vị trí có 512 đặc trưng. Tầng fully connected cho 33 đầu ra (32 ký tự + blank), huấn luyện bằng CTC với `blank = 0`. Mô hình có **10,03 triệu tham số** và không dùng pretrained. Kiến trúc tổng quan ở Hình 2 - 3.
+
+::figure hinh/f23_crnn_arch.png | Hình 2 - 3. Kiến trúc CRNN baseline: CNN → BiLSTM → CTC | 15.5
 
 ::table Bảng 2 - 5. Luồng tensor của CRNN baseline
 | Tầng | Cấu hình | Kích thước ra |
@@ -254,7 +260,9 @@ CRNN baseline nhận ảnh xám **1×32×128**, đi qua CNN tự build để t�
 
 ### 2.2.2. Kiến trúc VietOCR
 
-VietOCR dùng backbone **VGG19-BN** gồm 5 khối tích chập (số lớp 2–2–4–4–4), mỗi khối có BN và ReLU, sau đó là lớp 1×1 giảm 512→256 và duỗi thành chuỗi 64 token. Chuỗi này đi qua Transformer encoder–decoder: **6 lớp encoder và 6 lớp decoder**, `d_model = 256`, 8 đầu attention, FFN 2048. Đầu ra là phân phối trên vocab 36 token (32 ký tự biển số và 4 token đặc biệt), huấn luyện bằng cross-entropy. Mô hình có **37,8 triệu tham số**, khởi tạo từ pretrained tiếng Việt.
+VietOCR dùng backbone **VGG19-BN** gồm 5 khối tích chập (số lớp 2–2–4–4–4), mỗi khối có BN và ReLU, sau đó là lớp 1×1 giảm 512→256 và duỗi thành chuỗi 64 token. Chuỗi này đi qua Transformer encoder–decoder: **6 lớp encoder và 6 lớp decoder**, `d_model = 256`, 8 đầu attention, FFN 2048. Đầu ra là phân phối trên vocab 36 token (32 ký tự biển số và 4 token đặc biệt), huấn luyện bằng cross-entropy. Mô hình có **37,8 triệu tham số**, khởi tạo từ pretrained tiếng Việt. Kiến trúc tổng quan ở Hình 2 - 4.
+
+::figure hinh/f24_vietocr_arch.png | Hình 2 - 4. Kiến trúc VietOCR: VGG19-BN → Transformer encoder–decoder | 15.5
 
 ::table Bảng 2 - 6. Luồng tensor của VietOCR
 | Tầng | Cấu hình | Kích thước ra |
@@ -272,7 +280,9 @@ VietOCR dùng backbone **VGG19-BN** gồm 5 khối tích chập (số lớp 2–
 
 ### 2.2.3. Kiến trúc PARSeq
 
-PARSeq dùng **ViT encoder** với patch 4×8 (128 token cho ảnh 32×128), embedding 384 chiều, 12 block và 6 head attention; MLP trong block có 1536 chiều. Bộ giải mã là **1 lớp Transformer với 12 head**, cross-attention với encoder, sinh ký tự theo cơ chế tự hồi quy và huấn luyện với nhiều hoán vị thứ tự ký tự. Đầu ra là 33 lớp (32 ký tự + token kết thúc), text embedding 35 token; khi suy luận dùng `refine_iters = 1`, độ dài nhãn tối đa 25. Mô hình có **23,8 triệu tham số**, khởi tạo từ pretrained scene text.
+PARSeq dùng **ViT encoder** với patch 4×8 (128 token cho ảnh 32×128), embedding 384 chiều, 12 block và 6 head attention; MLP trong block có 1536 chiều. Bộ giải mã là **1 lớp Transformer với 12 head**, cross-attention với encoder, sinh ký tự theo cơ chế tự hồi quy và huấn luyện với nhiều hoán vị thứ tự ký tự. Đầu ra là 33 lớp (32 ký tự + token kết thúc), text embedding 35 token; khi suy luận dùng `refine_iters = 1`, độ dài nhãn tối đa 25. Mô hình có **23,8 triệu tham số**, khởi tạo từ pretrained scene text. Kiến trúc tổng quan ở Hình 2 - 5.
+
+::figure hinh/f25_parseq_arch.png | Hình 2 - 5. Kiến trúc PARSeq: ViT encoder → decoder tự hồi quy | 15.5
 
 ::table Bảng 2 - 7. Luồng tensor của PARSeq
 | Tầng | Cấu hình | Kích thước ra |
