@@ -53,7 +53,7 @@ class Box:
 
 
 class BaseDetector(ABC):
-    """Interface chung cho YOLOv8n / YOLOv11s / RetinaNet.
+    """Interface chung cho YOLOv8n / YOLOv11s.
 
     Usage:
         det = YOLOv8Detector("checkpoints/detection/yolov8n_best.pt")

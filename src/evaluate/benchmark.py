@@ -1,4 +1,8 @@
-"""Benchmark tốc độ: từng model riêng lẻ + các tổ hợp detector×OCR end-to-end.
+"""Benchmark tốc độ cho bộ 3 detector × 3 OCR của báo cáo.
+
+Bộ mô hình:
+  - Detector: YOLOv8n-scratch (baseline), YOLOv8n-COCO, YOLOv11s-COCO.
+  - OCR: CRNN-baseline (scratch), VietOCR (pretrained), PARSeq (pretrained).
 
 Chạy:  python -m src.evaluate.benchmark [--images N]
 Kết quả: results/evaluation/benchmark/benchmark.json
@@ -26,22 +30,21 @@ TEST_IMAGES = PROJECT_ROOT / "dataset" / "detection_dataset" / "images" / "test"
 OUT_DIR = ensure_dir(PROJECT_ROOT / "results" / "evaluation" / "benchmark")
 
 DETECTORS = {
+    "yolov8n_scratch": ("src.detection.yolov8n.model", "YOLOv8nDetector", "checkpoints/detection/yolov8n_scratch_best.pt"),
     "yolov8n": ("src.detection.yolov8n.model", "YOLOv8nDetector", "checkpoints/detection/yolov8n_best.pt"),
     "yolov11s": ("src.detection.yolov11s.model", "YOLOv11sDetector", "checkpoints/detection/yolov11s_best.pt"),
-    "retinanet": ("src.detection.retinanet.model", "RetinaNetDetector", "checkpoints/detection/retinanet_best.pth"),
 }
 OCR_MODELS = {
-    "paddleocr": ("src.ocr.paddleocr_model", "PaddleOCRModel"),
-    "crnn": ("src.ocr.crnn.model", "CRNNModel"),
-    "vietocr": ("src.ocr.vietocr.model", "VietOCRModel"),
-    "parseq": ("src.ocr.parseq.model", "PARSeqModel"),
+    "crnn": ("src.ocr.crnn.model", "CRNNModel", "checkpoints/ocr/crnn_baseline_best.pth"),
+    "vietocr": ("src.ocr.vietocr.model", "VietOCRModel", "checkpoints/ocr/vietocr_clean_best.pth"),
+    "parseq": ("src.ocr.parseq.model", "PARSeqModel", "checkpoints/ocr/parseq_best.pth"),
 }
 
 
 def _instantiate(spec: tuple) -> object:
     module = importlib.import_module(spec[0])
     cls = getattr(module, spec[1])
-    if len(spec) == 3:  # detector có weights
+    if len(spec) == 3:  # mô hình có checkpoint riêng
         return cls(str(PROJECT_ROOT / spec[2]))
     return cls()
 
@@ -77,6 +80,10 @@ def main() -> None:
 
     # ---------- Từng OCR ----------
     for key, spec in OCR_MODELS.items():
+        weights = PROJECT_ROOT / spec[2]
+        if not weights.exists():
+            log.warning("Bỏ qua OCR %s (chưa có checkpoint: %s)", key, weights)
+            continue
         try:
             ocr = _instantiate(spec)
         except Exception as e:
@@ -104,6 +111,8 @@ def main() -> None:
             continue
         det = _instantiate(dspec)
         for okey, ospec in OCR_MODELS.items():
+            if not (PROJECT_ROOT / ospec[2]).exists():
+                continue
             try:
                 ocr = _instantiate(ospec)
             except Exception:

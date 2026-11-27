@@ -13,15 +13,11 @@ from src.detection.base import BaseDetector, Box
 from src.ocr.base import BaseOCR, OcrResult
 from src.ocr.plate_color import PlateColorInfo, classify_plate_color
 from src.ocr.postprocess import (
-    PlateInfo,
-    normalize_raw,
     parse_plate,
     repair_plate_text,
     repair_shape_conflict,
 )
 from src.ocr.preprocess import count_row_chars, shape_from_crop
-from src.ocr.quality import is_bad_crop
-from src.pipeline.vehicle_context import infer_vehicle_type
 
 
 @dataclass
@@ -36,8 +32,8 @@ class PlatePrediction:
     detect_confidence: float = 1.0
     crop: np.ndarray | None = None  # ảnh crop (BGR), phục vụ visualize
     plate_color: PlateColorInfo = field(default_factory=PlateColorInfo)  # màu nền biển
-    vehicle_type: str | None = None  # "car"/"moto" từ ngữ cảnh phương tiện
-    ocr_skipped: bool = False       # crop bị quality gate bỏ OCR
+    vehicle_type: str | None = None  # trường dự phòng, không dùng trong pipeline 6 mô hình
+    ocr_skipped: bool = False       # trường dự phòng, không dùng trong pipeline 6 mô hình
     ocr_orientation: int = 0        # 0/90/180/270 do orientation TTA chọn
     ocr_deskew_angle: float = 0.0   # góc deskew đã áp dụng
 
@@ -99,7 +95,6 @@ def run_pipeline(
     det_conf_thresh: float = 0.25,
     boxes: list[Box] | None = None,
     detect_ms: float = 0.0,
-    quality_gate: bool = True,
 ) -> PipelineResult:
     """Chạy toàn bộ pipeline trên 1 ảnh BGR.
 
@@ -138,24 +133,6 @@ def run_pipeline(
         if crop is None or crop.size == 0:
             continue
 
-        # Quality gate: giống skipped/partial → giữ box, bỏ OCR, text rỗng.
-        if quality_gate and is_bad_crop(crop):
-            color_info = classify_plate_color(crop)
-            plate = PlateInfo(raw="", cleaned="", note="crop không đủ biển — bỏ OCR")
-            result.plates.append(
-                PlatePrediction(
-                    box=box,
-                    raw_text="",
-                    plate=plate,
-                    ocr_confidence=0.0,
-                    detect_confidence=box.confidence,
-                    crop=crop,
-                    plate_color=color_info,
-                    ocr_skipped=True,
-                )
-            )
-            continue
-
         # Orientation-aware: deskew + 4 hướng (tắt bằng OCR_ORIENTATION=0)
         # Hình dạng biển: cùng helper với dataset/eval (một nguồn duy nhất)
         shape = shape_from_crop(crop)
@@ -183,23 +160,10 @@ def run_pipeline(
         repaired_text, repair_note = repair_plate_text(ocr_result.text, ocr_result.char_confidences)
         color_info = classify_plate_color(crop)
 
-        # 8 ký tự, 2 dòng: 3/5 là ô tô rõ; các bố cục còn lại (4/4, 0/0…)
-        # có thể là ô tô cũ hoặc xe máy cũ → dùng ngữ cảnh xe.
-        vehicle_type = None
-        cleaned = normalize_raw(repaired_text)
-        clear_car = (
-            row_chars is not None
-            and row_chars[0] <= 3
-            and row_chars[1] >= 5
-        )
-        if len(cleaned) == 8 and shape_used != "wide" and not clear_car:
-            vehicle_type = infer_vehicle_type(image, box, color_info.color)
-
         plate = parse_plate(
             repaired_text,
             plate_shape=shape_used,
             row_chars=row_chars,
-            vehicle_type=vehicle_type,
         )
 
         # Sửa mâu thuẫn hình dạng (biển rộng nhưng đọc thành xe máy 5 số...)
@@ -211,7 +175,6 @@ def run_pipeline(
                 conflict_text,
                 plate_shape=shape_used,
                 row_chars=row_chars,
-                vehicle_type=vehicle_type,
             )
             repaired_text = conflict_text
             repair_note = "; ".join(n for n in (repair_note, conflict_note) if n)
@@ -228,7 +191,6 @@ def run_pipeline(
                 detect_confidence=box.confidence,
                 crop=crop,
                 plate_color=color_info,
-                vehicle_type=vehicle_type,
                 ocr_orientation=ocr_result.orientation_deg,
                 ocr_deskew_angle=ocr_result.deskew_angle,
             )

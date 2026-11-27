@@ -41,3 +41,10 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Local archive của mô hình/kết quả cũ (không push)
+archive/
+
+# PDF tham khảo của môn học (không phải mã nguồn)
+BTL-BC.pdf
+BTL_HocSauVaUngDung_*.pdf

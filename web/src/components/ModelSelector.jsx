@@ -1,7 +1,7 @@
 const DETECTOR_NAMES = {
-  yolov8n: "YOLOv8n",
-  yolov11s: "YOLOv11s",
-  retinanet: "RetinaNet",
+  yolov8n_scratch: "YOLOv8n scratch",
+  yolov8n: "YOLOv8n COCO",
+  yolov11s: "YOLOv11s COCO",
 };
 
 const OCR_NAMES = {
@@ -12,8 +12,7 @@ const OCR_NAMES = {
 
 export default function ModelSelector({ models, detector, ocr, onDetector, onOcr, showOcr = true, disabled = false }) {
   const detectors = models?.detectors || [];
-  // PaddleOCR (zero-shot) không hiển thị trên web.
-  const ocrs = (models?.ocr || []).filter((o) => o.name !== "paddleocr");
+  const ocrs = models?.ocr || [];
 
   return (
     <div className="grid gap-3 sm:grid-cols-2">

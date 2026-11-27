@@ -1,7 +1,6 @@
-"""Early stopping dùng chung cho các vòng lặp train tự viết (RetinaNet, CRNN, VietOCR).
+"""Early stopping dùng chung cho các vòng lặp train tự viết (CRNN, VietOCR).
 
 Theo dõi 1 metric trên tập val (càng lớn càng tốt):
-- RetinaNet: val mAP@0.5
 - CRNN / VietOCR: -(val CER) hoặc val Accuracy
 """
 from __future__ import annotations

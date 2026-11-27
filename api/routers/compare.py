@@ -17,17 +17,13 @@ router = APIRouter(tags=["compare"])
 
 
 @router.post("/api/compare", response_model=CompareResponse)
-def compare(file: UploadFile = File(...), include_paddleocr: bool = False) -> dict:
+def compare(file: UploadFile = File(...)) -> dict:
     image = _read_image(file)
 
     from api.services.model_manager import model_manager
 
     detectors = [d["name"] for d in model_manager.available_detectors() if d["ready"]]
-    ocrs = [
-        o["name"]
-        for o in model_manager.available_ocrs()
-        if o["ready"] and (include_paddleocr or o["name"] != "paddleocr")
-    ]
+    ocrs = [o["name"] for o in model_manager.available_ocrs() if o["ready"]]
     if not detectors or not ocrs:
         raise HTTPException(status_code=409, detail="Chưa có checkpoint sẵn sàng — train mô hình trước")
 

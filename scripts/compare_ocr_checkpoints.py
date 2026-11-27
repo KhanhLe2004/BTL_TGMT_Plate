@@ -2,9 +2,9 @@
 
 Ví dụ:
     python scripts/compare_ocr_checkpoints.py --model vietocr \
-        --weights checkpoints/ocr/vietocr_best_v1.pth checkpoints/ocr/vietocr_clean_best.pth
+        --weights checkpoints/ocr/vietocr_clean_best.pth
     python scripts/compare_ocr_checkpoints.py --model crnn --split val \
-        --weights checkpoints/ocr/crnn_best_v1.pth checkpoints/ocr/crnn_v2_best.pth
+        --weights checkpoints/ocr/crnn_baseline_best.pth
 
 Không deskew; layout do model tự chọn (VietOCR maxconf / CRNN heuristic).
 """

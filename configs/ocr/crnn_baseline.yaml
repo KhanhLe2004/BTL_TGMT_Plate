@@ -1,0 +1,48 @@
+# ============================================================
+# BASELINE (from scratch): CRNN nhỏ — CNN tự build + BiLSTM + CTC
+# Mục đích: kiểm chứng pipeline + mốc dưới cho so sánh pretrained
+# Cùng split, cùng lịch với các mô hình transfer.
+# ============================================================
+
+charset: "0123456789ABCDEFGHKLMNPRSTUVXYZĐ"
+
+data:
+  train_labels: dataset/ocr_dataset/labels/train.txt
+  val_labels: dataset/ocr_dataset/labels/val.txt
+  test_labels: dataset/ocr_dataset/labels/test.txt
+
+model:
+  name: crnn_baseline
+  img_h: 32
+  img_w: 128
+  backbone: custom            # CNN tự build, random init
+  rgb: false
+  hidden: 256
+  num_lstm_layers: 2
+  dropout: 0.1
+
+train:
+  epochs: 120
+  patience: 30
+  batch: 32
+  workers: 4
+  lr: 0.003
+  weight_decay: 0.0001
+  scheduler: onecycle
+  pct_start: 0.05
+  grad_clip: 5.0
+  augment: true
+  aug_strength: light
+  device: cuda
+  seed: 42
+
+inference:
+  layout: heuristic
+  layout_margin: 0.05
+  decode: greedy
+  beam_size: 10
+  beam_valid_first: true
+
+output:
+  checkpoint: checkpoints/ocr/crnn_baseline_best.pth
+  log_dir: results/train_logs/ocr/crnn_baseline

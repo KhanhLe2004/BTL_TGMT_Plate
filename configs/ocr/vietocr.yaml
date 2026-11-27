@@ -1,5 +1,5 @@
 # ============================================================
-# FINE-TUNE 2 (OCR): VietOCR — pretrained tiếng Việt → fine-tune
+# TRANSFER 1 (OCR): VietOCR — pretrained tiếng Việt → fine-tune
 # Kiến trúc: VGG19-BN + Seq2Seq Transformer (attention)
 #
 # Bản clean:
@@ -31,8 +31,8 @@ transformer:
   trans_dropout: 0.1
 
 pretrain: https://vocr.vn/data/vietocr/vgg_transformer.pth
-# Stage 2: tiếp tục từ checkpoint clean tốt nhất (epoch 4, Acc 75.0%)
-init_checkpoint: checkpoints/ocr/vietocr_clean_last.pth
+# Transfer: khởi tạo từ pretrained tiếng Việt, không dùng checkpoint cũ
+init_checkpoint: ""
 
 data:
   train_labels: dataset/ocr_dataset/labels/train.txt
@@ -46,7 +46,7 @@ train:
   img_w: 128                    # giữ đúng phân phối checkpoint gốc
   batch: 24
   workers: 4                    # 4 worker ổn định (8 gây lỗi shm.dll trên Windows)
-  lr: 0.00004                   # stage 2: mạnh hơn stage 1
+  lr: 0.00004                   # fine-tune từ pretrained tiếng Việt
   cnn_lr_scale: 0.2
   freeze_cnn_epochs: 0          # CNN đã unfreeze từ epoch 4
   weight_decay: 0.00001

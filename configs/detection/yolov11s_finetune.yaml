@@ -1,5 +1,5 @@
 # ============================================================
-# FINE-TUNE 1: YOLOv11s — augmentation mạnh + tuning hyperparams
+# TRANSFER 2: YOLOv11s — pretrained COCO, augmentation mạnh
 # ============================================================
 
 model:

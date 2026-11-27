@@ -10,7 +10,7 @@ Sửa so với bản cũ:
   - KHÔNG deskew.
   - Augmentation mạnh, RGB input cho VGG backbone.
   - `input_lengths` lấy từ logits.shape[0] (hỗ trợ width thay đổi).
-  - OneCycleLR, lưu optimizer/scheduler, checkpoint mới crnn_v2_best.pth.
+  - OneCycleLR, lưu optimizer/scheduler, checkpoint theo config (baseline).
   - Val sạch, không bị ảnh hưởng deskew.
 """
 from __future__ import annotations
@@ -118,8 +118,8 @@ def plot_curves(history: dict, out_path: Path) -> None:
     plt.close(fig)
 
 
-def main(resume: bool = False) -> None:
-    cfg = load_yaml(DEFAULT_CONFIG)
+def main(resume: bool = False, config_path: Path = DEFAULT_CONFIG) -> None:
+    cfg = load_yaml(config_path)
     m_cfg, t_cfg, o_cfg, d_cfg = cfg["model"], cfg["train"], cfg["output"], cfg["data"]
     charset = cfg["charset"]
     set_seed(int(t_cfg.get("seed", 42)))

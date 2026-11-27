@@ -77,7 +77,7 @@ def upscale_for_ocr(
     min_scale: float = 2.0,
     max_scale: float = 4.0,
 ) -> np.ndarray:
-    """Phóng to crop nhỏ trước OCR (PaddleOCR detector cần text đủ lớn).
+    """Phóng to crop nhỏ trước OCR (giúp mô hình đọc chữ nhỏ tốt hơn).
 
     CRNN/VietOCR tự resize về 32×128 nên không cần dùng hàm này.
     """

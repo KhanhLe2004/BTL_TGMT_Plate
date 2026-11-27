@@ -27,10 +27,15 @@ MAX_ZIP_UNCOMPRESSED = 250 * 1024 * 1024    # 250 MB
 
 # Model manager: số model tối đa giữ trong VRAM cùng lúc (6GB VRAM)
 MAX_DETECTORS_LOADED = 2
-MAX_OCR_LOADED = 4   # compare có thể chạy 4 OCR khi PARSeq có checkpoint; giữ đủ để không reload liên tục
+MAX_OCR_LOADED = 3   # đúng bộ 3 OCR của báo cáo
 
 # Đăng kí mô hình: tên → (module, class, weights, config)
 DETECTOR_REGISTRY = {
+    "yolov8n_scratch": {
+        "module": "src.detection.yolov8n.model",
+        "cls": "YOLOv8nDetector",
+        "weights": CHECKPOINTS_DIR / "detection" / "yolov8n_scratch_best.pt",
+    },
     "yolov8n": {
         "module": "src.detection.yolov8n.model",
         "cls": "YOLOv8nDetector",
@@ -41,50 +46,24 @@ DETECTOR_REGISTRY = {
         "cls": "YOLOv11sDetector",
         "weights": CHECKPOINTS_DIR / "detection" / "yolov11s_best.pt",
     },
-    "retinanet": {
-        "module": "src.detection.retinanet.model",
-        "cls": "RetinaNetDetector",
-        "weights": CHECKPOINTS_DIR / "detection" / "retinanet_best.pth",
-        "config": CONFIGS_DIR / "detection" / "retinanet.yaml",
-    },
 }
 
 OCR_REGISTRY = {
-    "paddleocr": {
-        "module": "src.ocr.paddleocr_model",
-        "cls": "PaddleOCRModel",
-        "weights": None,  # baseline zero-shot
-        "config": CONFIGS_DIR / "ocr" / "paddleocr.yaml",
-    },
     "crnn": {
         "module": "src.ocr.crnn.model",
         "cls": "CRNNModel",
-        # Ưu tiên checkpoint final → v2 clean → baseline tốt trước đó.
-        "weights": (
-            CHECKPOINTS_DIR / "ocr" / "crnn_final_best.pth"
-            if (CHECKPOINTS_DIR / "ocr" / "crnn_final_best.pth").exists()
-            else CHECKPOINTS_DIR / "ocr" / "crnn_v2_best.pth"
-            if (CHECKPOINTS_DIR / "ocr" / "crnn_v2_best.pth").exists()
-            else CHECKPOINTS_DIR / "ocr" / "crnn_best_v1.pth"
-        ),
-        "config": CONFIGS_DIR / "ocr" / "crnn.yaml",
+        "weights": CHECKPOINTS_DIR / "ocr" / "crnn_baseline_best.pth",
+        "config": CONFIGS_DIR / "ocr" / "crnn_baseline.yaml",
     },
     "vietocr": {
         "module": "src.ocr.vietocr.model",
         "cls": "VietOCRModel",
-        "weights": (
-            CHECKPOINTS_DIR / "ocr" / "vietocr_final_best.pth"
-            if (CHECKPOINTS_DIR / "ocr" / "vietocr_final_best.pth").exists()
-            else CHECKPOINTS_DIR / "ocr" / "vietocr_clean_best.pth"
-            if (CHECKPOINTS_DIR / "ocr" / "vietocr_clean_best.pth").exists()
-            else CHECKPOINTS_DIR / "ocr" / "vietocr_best_v1.pth"
-        ),
+        "weights": CHECKPOINTS_DIR / "ocr" / "vietocr_clean_best.pth",
         "config": CONFIGS_DIR / "ocr" / "vietocr.yaml",
     },
     "parseq": {
         "module": "src.ocr.parseq.model",
         "cls": "PARSeqModel",
-        # Chỉ ready khi đã fine-tune; zero-shot official không phù hợp biển VN.
         "weights": CHECKPOINTS_DIR / "ocr" / "parseq_best.pth",
         "config": CONFIGS_DIR / "ocr" / "parseq.yaml",
     },

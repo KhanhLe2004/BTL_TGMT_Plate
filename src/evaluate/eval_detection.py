@@ -1,6 +1,7 @@
 """Đánh giá 3 detector trên test set: mAP@0.5, mAP@0.5:0.95, P, R, FPS.
 
-Chạy:  python -m src.evaluate.eval_detection [--model all|yolov8n|yolov11s|retinanet]
+Bộ mô hình: YOLOv8n-scratch (baseline), YOLOv8n-COCO, YOLOv11s-COCO.
+Chạy:  python -m src.evaluate.eval_detection [--model all|yolov8n_scratch|yolov8n|yolov11s]
 Kết quả: results/evaluation/detection/detection_metrics.json
 """
 from __future__ import annotations
@@ -27,6 +28,11 @@ TEST_LABELS = PROJECT_ROOT / "dataset" / "detection_dataset" / "labels" / "test"
 OUT_DIR = ensure_dir(PROJECT_ROOT / "results" / "evaluation" / "detection")
 
 DETECTORS = {
+    "yolov8n_scratch": {
+        "cls": "src.detection.yolov8n.model",
+        "name": "YOLOv8nDetector",
+        "weights": PROJECT_ROOT / "checkpoints" / "detection" / "yolov8n_scratch_best.pt",
+    },
     "yolov8n": {
         "cls": "src.detection.yolov8n.model",
         "name": "YOLOv8nDetector",
@@ -36,11 +42,6 @@ DETECTORS = {
         "cls": "src.detection.yolov11s.model",
         "name": "YOLOv11sDetector",
         "weights": PROJECT_ROOT / "checkpoints" / "detection" / "yolov11s_best.pt",
-    },
-    "retinanet": {
-        "cls": "src.detection.retinanet.model",
-        "name": "RetinaNetDetector",
-        "weights": PROJECT_ROOT / "checkpoints" / "detection" / "retinanet_best.pth",
     },
 }
 

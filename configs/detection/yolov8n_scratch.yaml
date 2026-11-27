@@ -1,0 +1,27 @@
+# ============================================================
+# BASELINE (from scratch): YOLOv8n — random init, cùng lịch với bản COCO
+# Mục đích: kiểm chứng pipeline + mốc dưới cho so sánh pretrained
+# ============================================================
+
+model:
+  name: yolov8n_scratch
+  weights: yolov8n.yaml        # build từ YAML, KHÔNG nạp COCO
+data: data.yaml
+
+train:
+  epochs: 40
+  patience: 10
+  imgsz: 640
+  batch: 8
+  workers: 2
+  device: 0
+  optimizer: auto
+  lr0: 0.01
+  seed: 42
+  deterministic: true
+  pretrained: false
+  augment: default
+
+output:
+  project: results/train_logs/detection
+  name: yolov8n_scratch

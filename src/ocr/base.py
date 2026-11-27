@@ -24,10 +24,10 @@ class OcrResult:
 
 
 class BaseOCR(ABC):
-    """Interface chung cho PaddleOCR / CRNN / VietOCR.
+    """Interface chung cho CRNN / VietOCR / PARSeq.
 
     Usage:
-        ocr = CRNNModel("checkpoints/ocr/crnn_v2_best.pth", "configs/ocr/crnn.yaml")
+        ocr = CRNNModel("checkpoints/ocr/crnn_baseline_best.pth", "configs/ocr/crnn_baseline.yaml")
         result = ocr.recognize(crop_bgr)   # OcrResult
     """
 

@@ -14,8 +14,8 @@ from src.detection._yolo_common import train_from_config
 CONFIG_PATH = Path(__file__).resolve().parents[3] / "configs" / "detection" / "yolov8n_baseline.yaml"
 
 
-def main() -> None:
-    train_from_config(CONFIG_PATH)
+def main(config_path: Path = CONFIG_PATH) -> None:
+    train_from_config(config_path)
 
 
 if __name__ == "__main__":

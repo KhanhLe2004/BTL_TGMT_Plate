@@ -2,7 +2,7 @@
 
 Chạy:
     python scripts/model_soup.py --model vietocr \
-        --weights checkpoints/ocr/vietocr_best_v1.pth checkpoints/ocr/vietocr_clean_best.pth \
+        --weights checkpoints/ocr/vietocr_clean_best.pth \
         --out checkpoints/ocr/vietocr_soup.pth
 
 Sau đó đánh giá bằng scripts/compare_ocr_checkpoints.py.

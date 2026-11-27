@@ -30,14 +30,8 @@ log = get_logger(__name__)
 DEFAULT_CONFIG = Path(__file__).resolve().parents[3] / "configs" / "ocr" / "vietocr.yaml"
 PRETRAINED_URL = "https://vocr.vn/data/vietocr/vgg_transformer.pth"
 PRETRAINED_PATH = PROJECT_ROOT / "checkpoints" / "ocr" / "vietocr_pretrained.pth"
-DEFAULT_WEIGHTS = "checkpoints/ocr/vietocr_final_best.pth"
-# Fallback cho trạng thái trước khi train lại. KHÔNG fallback về vietocr_best.pth
-# (đó là run epoch 79 CER 0.2665 — tệ hơn run groupsplit CER 0.2324).
-FALLBACK_WEIGHTS = [
-    "checkpoints/ocr/vietocr_clean_best.pth",
-    "checkpoints/ocr/vietocr_best_v1.pth",
-    "checkpoints/ocr/vietocr_best_groupsplit.pth",
-]
+DEFAULT_WEIGHTS = "checkpoints/ocr/vietocr_clean_best.pth"
+FALLBACK_WEIGHTS: list[str] = []
 
 
 def resolve_weights(path: str | Path) -> Path:

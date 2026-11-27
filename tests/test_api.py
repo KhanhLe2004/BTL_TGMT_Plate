@@ -36,8 +36,8 @@ def test_models():
     r = client.get("/api/models")
     assert r.status_code == 200
     data = r.json()
-    assert {"yolov8n", "yolov11s", "retinanet"} <= {d["name"] for d in data["detectors"]}
-    assert {"paddleocr", "crnn", "vietocr", "parseq"} <= {o["name"] for o in data["ocr"]}
+    assert {"yolov8n_scratch", "yolov8n", "yolov11s"} <= {d["name"] for d in data["detectors"]}
+    assert {"crnn", "vietocr", "parseq"} <= {o["name"] for o in data["ocr"]}
 
 
 def test_predict_invalid_detector(sample_image_bytes):

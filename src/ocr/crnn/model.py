@@ -29,14 +29,10 @@ from src.utils.logger import get_logger
 
 log = get_logger(__name__)
 
-DEFAULT_CONFIG = Path(__file__).resolve().parents[3] / "configs" / "ocr" / "crnn.yaml"
+DEFAULT_CONFIG = Path(__file__).resolve().parents[3] / "configs" / "ocr" / "crnn_baseline.yaml"
 BLANK_IDX = 0  # quy ước CTCLoss (blank=0)
-DEFAULT_WEIGHTS = "checkpoints/ocr/crnn_final_best.pth"
-FALLBACK_WEIGHTS = [
-    "checkpoints/ocr/crnn_v2_best.pth",
-    "checkpoints/ocr/crnn_best_v1.pth",
-    "checkpoints/ocr/crnn_last.pth",
-]
+DEFAULT_WEIGHTS = "checkpoints/ocr/crnn_baseline_best.pth"
+FALLBACK_WEIGHTS: list[str] = []
 
 
 def _greedy_decode_logits(logits: Tensor, charset: str) -> tuple[list[str], list[float]]:

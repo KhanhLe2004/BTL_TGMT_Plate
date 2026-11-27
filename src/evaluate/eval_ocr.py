@@ -1,5 +1,6 @@
 """Đánh giá 3 mô hình OCR trên test set: CER, Accuracy (trước/sau post-process).
 
+Bộ mô hình: CRNN-baseline (scratch), VietOCR (clean), PARSeq (fine-tune).
 Chạy:
     python -m src.evaluate.eval_ocr                 # all
     python -m src.evaluate.eval_ocr --model vietocr
@@ -38,10 +39,14 @@ VAL_LABELS = PROJECT_ROOT / "dataset" / "ocr_dataset" / "labels" / "val.txt"
 OUT_DIR = ensure_dir(PROJECT_ROOT / "results" / "evaluation" / "ocr")
 
 OCR_MODELS = {
-    "paddleocr": ("src.ocr.paddleocr_model", "PaddleOCRModel"),
     "crnn": ("src.ocr.crnn.model", "CRNNModel"),
     "vietocr": ("src.ocr.vietocr.model", "VietOCRModel"),
     "parseq": ("src.ocr.parseq.model", "PARSeqModel"),
+}
+DEFAULT_WEIGHTS = {
+    "crnn": "checkpoints/ocr/crnn_baseline_best.pth",
+    "vietocr": "checkpoints/ocr/vietocr_clean_best.pth",
+    "parseq": "checkpoints/ocr/parseq_best.pth",
 }
 
 
@@ -54,11 +59,14 @@ def _clean_text_subset(labels: list) -> set[str]:
     return {t for _, t in labels if t not in seen}
 
 
-def evaluate_ocr(key: str, labels: list, limit: int = 0, orientation: bool = True) -> dict:
+def evaluate_ocr(
+    key: str, labels: list, limit: int = 0, orientation: bool = True, weights: str | None = None
+) -> dict:
     module_name, cls_name = OCR_MODELS[key]
     module = importlib.import_module(module_name)
     OcrCls = getattr(module, cls_name)
-    ocr = OcrCls()  # weights mặc định (checkpoint mới nếu có)
+    weights = weights or DEFAULT_WEIGHTS.get(key)
+    ocr = OcrCls(weights_path=str(PROJECT_ROOT / weights)) if weights else OcrCls()
 
     pairs = labels if limit == 0 else labels[:limit]
     targets = [t for _, t in pairs]
@@ -169,6 +177,7 @@ def main() -> None:
     parser.add_argument("--model", default="all", choices=["all", *OCR_MODELS.keys()])
     parser.add_argument("--limit", type=int, default=0, help="giới hạn số mẫu (0 = tất cả)")
     parser.add_argument("--no-orientation", action="store_true", help="tắt deskew + 4-rotation TTA")
+    parser.add_argument("--weights", default=None, help="checkpoint cụ thể (mặc định theo wrapper)")
     args = parser.parse_args()
 
     labels = read_ocr_labels(TEST_LABELS)
@@ -186,7 +195,7 @@ def main() -> None:
 
     for key in keys:
         results[key] = evaluate_ocr(
-            key, labels, args.limit, orientation=not args.no_orientation
+            key, labels, args.limit, orientation=not args.no_orientation, weights=args.weights
         )
 
     with open(out, "w", encoding="utf-8") as f:

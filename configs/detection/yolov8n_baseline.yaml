@@ -1,6 +1,6 @@
 # ============================================================
-# BASELINE: YOLOv8n — hyperparams MẶC ĐỊNH của Ultralytics
-# Mục đích: mốc so sánh tối thiểu (fine-tune chuẩn, không tuning)
+# TRANSFER 1: YOLOv8n — pretrained COCO, hyperparams mặc định
+# Cùng lịch với YOLOv8n scratch để tách ảnh hưởng của pretrained
 # ============================================================
 
 model:
@@ -14,7 +14,7 @@ train:
   patience: 10                 # early stopping: dừng khi mAP@0.5 không cải thiện 10 epoch
   imgsz: 640
   batch: 8                     # vừa với VRAM 6GB (chia sẻ với desktop WDDM)
-  workers: 0                   # 0 = load trong process chính (tránh OOM RAM khi spawn)
+  workers: 2                   # nạp dữ liệu song song; 2 ổn định trên Windows
   device: 0                    # cuda:0
   optimizer: auto
   lr0: 0.01                    # mặc định ultralytics

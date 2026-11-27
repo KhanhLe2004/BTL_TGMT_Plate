@@ -1,4 +1,4 @@
-# PARSeq official (baudm/parseq) — fine-tune trên charset biển số VN
+# TRANSFER 2 (OCR): PARSeq official — fine-tune trên charset biển số VN
 vocab: "0123456789ABCDEFGHKLMNPRSTUVXYZĐ"
 
 # Input model gốc
