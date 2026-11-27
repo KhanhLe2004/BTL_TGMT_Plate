@@ -602,15 +602,34 @@ Các hình 5 - 9 đến 5 - 14 vẽ đường cong huấn luyện của từng m
 
 ## 5.7. Ma trận nhầm lẫn ký tự
 
-Ma trận nhầm lẫn ký tự được dựng từ 66/71 mẫu PARSeq đọc sai nhưng có cùng độ dài với nhãn; 5 mẫu lệch độ dài được phân tích riêng vì cần căn chuỗi. Mỗi ô là số lần một ký tự đích bị thay bằng ký tự dự đoán tại cùng vị trí; đường chéo đúng đã bỏ. Tổng cộng có 119 lỗi thay thế; ma trận chỉ hiển thị các ký tự có liên quan đến ít nhất một lỗi.
+Ba ma trận nhầm lẫn ký tự được dựng cho PARSeq, VietOCR và CRNN từ các mẫu đọc sai nhưng có cùng độ dài với nhãn (lần lượt 66/71, 131/165 và 311/361 mẫu). Các mẫu lệch độ dài được thống kê riêng vì cần căn chuỗi. Mỗi ô là số lần một ký tự đích bị thay bằng ký tự dự đoán tại cùng vị trí; đường chéo đúng đã bỏ. Bảng 5 - 4 tóm tắt số lỗi, còn Hình 5 - 15 đến 5 - 17 là ma trận của từng mô hình.
+
+::table Bảng 5 - 4. Thống kê lỗi ký tự của ba mô hình nhận dạng
+| Mô hình | Mẫu sai | Cùng độ dài | Lệch độ dài | Lỗi thay thế | Chữ số → chữ số | Cặp nhầm nhiều nhất |
+|---|---:|---:|---:|---:|---:|---|
+| PARSeq 60 epoch | 71 | 66 | 5 | 119 | 87 (73,1%) | 8→9 (9) |
+| VietOCR 60 epoch | 165 | 131 | 34 | 328 | 264 (80,5%) | 5→3 (14) |
+| CRNN baseline | 361 | 311 | 50 | 714 | 565 (79,1%) | 8→0 (24) |
+
+Số lỗi thay thế giảm mạnh từ CRNN (714) xuống VietOCR (328) và PARSeq (119); tỉ lệ mẫu lệch độ dài cao nhất ở VietOCR (20,6%), thấp nhất ở PARSeq (7,0%).
 
 ::figure hinh/f65_char_confusion_parseq.png | Hình 5 - 15. Ma trận nhầm lẫn ký tự của PARSeq 60 epoch (66 mẫu sai cùng độ dài) | 13
 
 **Nhận xét Hình 5 - 15:** Lỗi tập trung ở chữ số: 87/119 lỗi thay thế (73,1%) là chữ số → chữ số, 16 lỗi chữ → chữ (13,4%), 9 lỗi chữ số → chữ và 7 lỗi chữ → chữ số. Cặp 8→9 nhiều nhất (9 lần), tiếp theo là 9→8 và 0→8 (5 lần mỗi cặp); tính cả hai chiều, 8↔9 có 14 lỗi (11,8% tổng số lỗi thay thế) và 8 là ký tự đích sai nhiều nhất (19/318 lần xuất hiện, 6,0%). Các nhóm còn lại là 0↔8 (7 lỗi), 5↔6 (5), 6↔0 (5), 3→2 (4), 3→0 (3), đều là các cặp chữ số có nét cong hoặc nét khép kín gần nhau. Với chữ cái, M→N là 3 lần (14,3% số lần xuất hiện của M), N→0 và 0→N mỗi cặp 3 lần (N→0 chiếm 15,0% số lần N), T→Y 2 lần (18,2% số lần T). Các tỉ lệ của chữ cái dựa trên ít mẫu (T: 11, N: 20, M: 21, Y: 5) nên chỉ nên đọc như dấu hiệu định tính, không phải ước lượng chắc chắn.
 
-Năm mẫu lệch độ dài cho thấy thêm một dạng lỗi khác: 4 mẫu dự đoán dài hơn nhãn một ký tự (29A29441→29A204442, 15A44909→15A448909, 20M28513→20M285131, 29022N5→29A82285) và 1 mẫu ngắn hơn (17MĐ210931→30K445604, ảnh bị xoay 180°). Trường hợp xoay 180° sai hoàn toàn, còn các trường hợp còn lại vừa thêm ký tự vừa có thể thay thế ký tự. Vì vậy ma trận thay thế chưa phản ánh hết lỗi: ngoài nhầm ký tự, mô hình còn sai việc tách/ghép chuỗi và xử lý hướng biển.
+::figure hinh/f66_char_confusion_vietocr.png | Hình 5 - 16. Ma trận nhầm lẫn ký tự của VietOCR 60 epoch (131 mẫu sai cùng độ dài) | 13
 
-**Hàm ý:** Cần ưu tiên dữ liệu và hard-negative cho các cặp 8/9, 0/8, 5/6, 3/2; thêm ràng buộc định dạng/lexicon và kiểm tra hướng biển trước khi đọc. Ngưỡng confidence không đủ để lọc các lỗi này vì, như mục 5.4, mẫu sai vẫn có confidence trung bình 0,923 và nhiều mẫu gần 1,00.
+**Nhận xét Hình 5 - 16:** VietOCR có 328 lỗi thay thế, gấp 2,8 lần PARSeq. Chữ số → chữ số chiếm 264/328 (80,5%); chữ → chữ 54 (16,5%), chữ số → chữ 7 (2,1%) và chữ → chữ số 3 (0,9%). Khác PARSeq, cặp nhầm nhiều nhất là 5→3 (14 lần), tiếp theo 7→1 (12), 6→0 (10), 5→6 và 2→3 (9 mỗi cặp), 9→8 và 3→0 (7 mỗi cặp). Ma trận lan rộng hơn: nhiều cặp chữ số đạt từ 5 lần trở lên (9→5, 8→0, 8→2, 2→7, 6→5, 3→2, 9→0), cho thấy VietOCR không chỉ nhầm 8/9 mà còn nhầm cả 5/3, 7/1 và 6/0. Ở nhóm chữ, F→E (4 lần) và B→A, N→M, L→A (3 lần mỗi cặp) là các nhầm lẫn đáng chú ý. Tỉ lệ mẫu lệch độ dài của VietOCR là 34/165 (20,6%), cao nhất trong ba mô hình, nên lỗi tách/ghép chuỗi và hướng ảnh cần được xử lý riêng.
+
+::figure hinh/f67_char_confusion_crnn.png | Hình 5 - 17. Ma trận nhầm lẫn ký tự của CRNN baseline (311 mẫu sai cùng độ dài) | 13
+
+**Nhận xét Hình 5 - 17:** CRNN có 714 lỗi thay thế, gấp 6 lần PARSeq và 2,2 lần VietOCR. Chữ số → chữ số chiếm 565/714 (79,1%), chữ → chữ 145 (20,3%), còn chữ số ↔ chữ chỉ 4 lỗi (0,6%). Điều này cho thấy CRNN phân biệt được lớp ký tự (số với chữ) nhưng phân biệt rất kém trong cùng lớp. Các cặp nhầm nhiều nhất là 8→0 (24), 6→8 (22), 7→1 (21), 9→8 và 8→9 (17 mỗi cặp), 3→9 (15), 4→2 (13), 8→6, 4→1 và 5→3 (12 mỗi cặp); ma trận gần như phủ kín các cặp chữ số. Với chữ cái, F→E và B→H (8 mỗi cặp), M→H (6), B→A, B→E, H→B, M→N và G→E (4 mỗi cặp) là các nhóm nổi bật. CRNN cũng có 50/361 mẫu lệch độ dài (13,9%), thấp hơn tỉ lệ của VietOCR nhưng cao hơn PARSeq về số tuyệt đối.
+
+**So sánh:** Khi mô hình yếu đi, lỗi không chỉ tăng mà còn phân tán. PARSeq có 119 lỗi thay thế, cặp lớn nhất chiếm 7,6% tổng lỗi; VietOCR có 328 lỗi, cặp lớn nhất 4,3%; CRNN có 714 lỗi, cặp lớn nhất 3,4%. Số ký tự đích có lỗi cũng tăng từ 20 (PARSeq) lên 26 (VietOCR) và 30 (CRNN). Điều này phù hợp với accuracy 86,48% → 68,57% → 31,24%: PARSeq sai ít và tập trung vào 8/9, còn CRNN sai nhiều kiểu, trải rộng khắp bảng. Chữ số vẫn là nguồn lỗi chính ở cả ba mô hình (73–81%), trong đó CRNN có tỉ lệ chữ → chữ cao nhất (20,3%).
+
+**Lỗi độ dài và hướng ảnh:** Tỉ lệ mẫu lệch độ dài là 5/71 (7,0%) ở PARSeq, 34/165 (20,6%) ở VietOCR và 50/361 (13,9%) ở CRNN. Nhiều mẫu trong nhóm này có orientation 90°, 180° hoặc 270°, và một số trường hợp cho thấy lỗi tách/ghép dòng; ví dụ CRNN dự đoán 80A06538 (xoay 90°) thành 29AF03350, còn PARSeq dự đoán 17MĐ210931 (xoay 180°) thành 30K445604. Vì vậy ma trận thay thế chưa phản ánh hết lỗi: ngoài nhầm ký tự, cả ba mô hình còn sai việc tách/ghép chuỗi và xử lý hướng biển.
+
+**Hàm ý:** Cả ba ma trận đều cho thấy chữ số là nguồn lỗi chính, nên cần ưu tiên dữ liệu và hard-negative cho các cặp 8/9, 0/8, 5/6, 3/2 (PARSeq) và mở rộng sang 5/3, 7/1, 6/8 (VietOCR, CRNN). Cần thêm ràng buộc định dạng/lexicon, kiểm tra hướng biển và tách dòng trước khi đọc. Ngưỡng confidence không đủ để lọc các lỗi này vì, như mục 5.4, mẫu sai của PARSeq vẫn có confidence trung bình 0,923 và nhiều mẫu gần 1,00.
 
 ## 5.8. Thảo luận
 
