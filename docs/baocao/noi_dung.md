@@ -160,20 +160,20 @@ YOLOv8n scratch dùng kiến trúc YOLOv8n nguyên bản nhưng khởi tạo ng�
 ::figure hinh/f21_yolov8n_arch.png | Hình 2 - 1. Kiến trúc tổng quan YOLOv8n dùng cho cả scratch và COCO; head dự đoán tại P3/P4/P5 | 15.5
 
 ::table Bảng 2 - 1. Luồng tensor đầy đủ của YOLOv8n scratch (input 640)
-| Stage | Module | Kích thước ra |
-|---|---|---|
-| Input | ảnh RGB | 3×640×640 |
-| P1 | Conv 3×3 s2, 16 kênh | 16×320×320 |
-| P2 | Conv 3×3 s2, 32 kênh; C2f | 32×160×160 |
-| P3 | Conv 3×3 s2, 64 kênh; C2f | 64×80×80 |
-| P4 | Conv 3×3 s2, 128 kênh; C2f | 128×40×40 |
-| P5 | Conv 3×3 s2, 256 kênh; C2f; SPPF | 256×20×20 |
-| Neck P3 | Upsample P4, concat P3, C2f | 64×80×80 |
-| Neck P4 | Upsample P5, concat P4, C2f | 128×40×40 |
-| Neck P5 | Conv s2 từ P4, concat P5, C2f | 256×20×20 |
-| Head P3 | Detect decoupled, DFL | 65×80×80 |
-| Head P4 | Detect decoupled, DFL | 65×40×40 |
-| Head P5 | Detect decoupled, DFL | 65×20×20 |
+| Stage | Module | Kích thước đầu vào | Kích thước ra |
+|---|---|---|---|
+| Input | ảnh RGB | 3×640×640 | 3×640×640 |
+| P1 | Conv 3×3 s2, 16 kênh | 3×640×640 | 16×320×320 |
+| P2 | Conv 3×3 s2, 32 kênh; C2f | 16×320×320 | 32×160×160 |
+| P3 | Conv 3×3 s2, 64 kênh; C2f | 32×160×160 | 64×80×80 |
+| P4 | Conv 3×3 s2, 128 kênh; C2f | 64×80×80 | 128×40×40 |
+| P5 | Conv 3×3 s2, 256 kênh; C2f; SPPF | 128×40×40 | 256×20×20 |
+| Neck P3 | Upsample P4, concat P3, C2f | P4 128×40×40; P3 64×80×80 | 64×80×80 |
+| Neck P4 | Upsample P5, concat P4, C2f | P5 256×20×20; P4 128×40×40 | 128×40×40 |
+| Neck P5 | Conv s2 từ P4, concat P5, C2f | P4 128×40×40; P5 256×20×20 | 256×20×20 |
+| Head P3 | Detect decoupled, DFL | 64×80×80 | 65×80×80 |
+| Head P4 | Detect decoupled, DFL | 128×40×40 | 65×40×40 |
+| Head P5 | Detect decoupled, DFL | 256×20×20 | 65×20×20 |
 
 Đầu ra head có 65 kênh cho mỗi vị trí: 64 kênh phân phối DFL (4 cạnh × 16 bin) và 1 kênh xác suất lớp `license_plate`.
 
@@ -182,20 +182,20 @@ YOLOv8n scratch dùng kiến trúc YOLOv8n nguyên bản nhưng khởi tạo ng�
 YOLOv8n COCO dùng **cùng kiến trúc và luồng tensor** với YOLOv8n scratch (Hình 2 - 1, Bảng 2 - 1); điểm khác duy nhất là trọng số khởi tạo từ COCO và head được thay cho 1 lớp biển số. Mô hình có **3,14 triệu tham số**, khoảng **8,7 GFLOPs**, đóng vai trò transfer 1.
 
 ::table Bảng 2 - 2. Luồng tensor đầy đủ của YOLOv8n COCO (input 640)
-| Stage | Module | Kích thước ra |
-|---|---|---|
-| Input | ảnh RGB | 3×640×640 |
-| P1 | Conv 3×3 s2, 16 kênh | 16×320×320 |
-| P2 | Conv 3×3 s2, 32 kênh; C2f | 32×160×160 |
-| P3 | Conv 3×3 s2, 64 kênh; C2f | 64×80×80 |
-| P4 | Conv 3×3 s2, 128 kênh; C2f | 128×40×40 |
-| P5 | Conv 3×3 s2, 256 kênh; C2f; SPPF | 256×20×20 |
-| Neck P3 | Upsample P4, concat P3, C2f | 64×80×80 |
-| Neck P4 | Upsample P5, concat P4, C2f | 128×40×40 |
-| Neck P5 | Conv s2 từ P4, concat P5, C2f | 256×20×20 |
-| Head P3 | Detect decoupled, DFL | 65×80×80 |
-| Head P4 | Detect decoupled, DFL | 65×40×40 |
-| Head P5 | Detect decoupled, DFL | 65×20×20 |
+| Stage | Module | Kích thước đầu vào | Kích thước ra |
+|---|---|---|---|
+| Input | ảnh RGB | 3×640×640 | 3×640×640 |
+| P1 | Conv 3×3 s2, 16 kênh | 3×640×640 | 16×320×320 |
+| P2 | Conv 3×3 s2, 32 kênh; C2f | 16×320×320 | 32×160×160 |
+| P3 | Conv 3×3 s2, 64 kênh; C2f | 32×160×160 | 64×80×80 |
+| P4 | Conv 3×3 s2, 128 kênh; C2f | 64×80×80 | 128×40×40 |
+| P5 | Conv 3×3 s2, 256 kênh; C2f; SPPF | 128×40×40 | 256×20×20 |
+| Neck P3 | Upsample P4, concat P3, C2f | P4 128×40×40; P3 64×80×80 | 64×80×80 |
+| Neck P4 | Upsample P5, concat P4, C2f | P5 256×20×20; P4 128×40×40 | 128×40×40 |
+| Neck P5 | Conv s2 từ P4, concat P5, C2f | P4 128×40×40; P5 256×20×20 | 256×20×20 |
+| Head P3 | Detect decoupled, DFL | 64×80×80 | 65×80×80 |
+| Head P4 | Detect decoupled, DFL | 128×40×40 | 65×40×40 |
+| Head P5 | Detect decoupled, DFL | 256×20×20 | 65×20×20 |
 
 ### 2.1.3. Kiến trúc YOLOv11s COCO
 
@@ -204,20 +204,20 @@ YOLOv11s COCO thay khối C2f bằng **C3k2** và bổ sung **C2PSA** sau SPPF. 
 ::figure hinh/f22_yolov11s_arch.png | Hình 2 - 2. Kiến trúc tổng quan YOLOv11s với C3k2, SPPF và C2PSA | 15.5
 
 ::table Bảng 2 - 3. Luồng tensor đầy đủ của YOLOv11s COCO (input 640)
-| Stage | Module | Kích thước ra |
-|---|---|---|
-| Input | ảnh RGB | 3×640×640 |
-| P1 | Conv 3×3 s2, 32 kênh | 32×320×320 |
-| P2 | Conv 3×3 s2, 64 kênh; C3k2 | 64×160×160 |
-| P3 | Conv 3×3 s2, 128 kênh; C3k2 | 128×80×80 |
-| P4 | Conv 3×3 s2, 256 kênh; C3k2 | 256×40×40 |
-| P5 | Conv 3×3 s2, 512 kênh; C3k2; SPPF; C2PSA | 512×20×20 |
-| Neck P3 | Upsample P4, concat P3, C3k2 | 128×80×80 |
-| Neck P4 | Upsample P5, concat P4, C3k2 | 256×40×40 |
-| Neck P5 | Conv s2 từ P4, concat P5, C3k2 | 512×20×20 |
-| Head P3 | Detect decoupled, DFL | 65×80×80 |
-| Head P4 | Detect decoupled, DFL | 65×40×40 |
-| Head P5 | Detect decoupled, DFL | 65×20×20 |
+| Stage | Module | Kích thước đầu vào | Kích thước ra |
+|---|---|---|---|
+| Input | ảnh RGB | 3×640×640 | 3×640×640 |
+| P1 | Conv 3×3 s2, 32 kênh | 3×640×640 | 32×320×320 |
+| P2 | Conv 3×3 s2, 64 kênh; C3k2 | 32×320×320 | 64×160×160 |
+| P3 | Conv 3×3 s2, 128 kênh; C3k2 | 64×160×160 | 128×80×80 |
+| P4 | Conv 3×3 s2, 256 kênh; C3k2 | 128×80×80 | 256×40×40 |
+| P5 | Conv 3×3 s2, 512 kênh; C3k2; SPPF; C2PSA | 256×40×40 | 512×20×20 |
+| Neck P3 | Upsample P4, concat P3, C3k2 | P4 256×40×40; P3 128×80×80 | 128×80×80 |
+| Neck P4 | Upsample P5, concat P4, C3k2 | P5 512×20×20; P4 256×40×40 | 256×40×40 |
+| Neck P5 | Conv s2 từ P4, concat P5, C3k2 | P4 256×40×40; P5 512×20×20 | 512×20×20 |
+| Head P3 | Detect decoupled, DFL | 128×80×80 | 65×80×80 |
+| Head P4 | Detect decoupled, DFL | 256×40×40 | 65×40×40 |
+| Head P5 | Detect decoupled, DFL | 512×20×20 | 65×20×20 |
 
 ### 2.1.4. So sánh ba kiến trúc detector
 
@@ -246,17 +246,17 @@ CRNN baseline nhận ảnh xám **1×32×128**, đi qua CNN tự build để t�
 ::figure hinh/f23_crnn_arch.png | Hình 2 - 3. Kiến trúc CRNN baseline: CNN → BiLSTM → CTC | 15.5
 
 ::table Bảng 2 - 5. Luồng tensor của CRNN baseline
-| Tầng | Cấu hình | Kích thước ra |
-|---|---|---|
-| Input | ảnh xám | 1×32×128 |
-| Conv1 | Conv 3×3, 1→64, BN, ReLU, MaxPool 2×2 | 64×16×64 |
-| Conv2 | Conv 3×3, 64→128, BN, ReLU, MaxPool 2×2 | 128×8×32 |
-| Conv3–4 | Conv 128→256, BN, ReLU; Conv 256→256, ReLU; MaxPool (2,1) | 256×4×32 |
-| Conv5–6 | Conv 256→512, BN, ReLU; Conv 512→512, ReLU; MaxPool (2,1) | 512×2×32 |
-| Conv7 | Conv 512→512, ReLU; MaxPool (2,1) | 512×1×32 |
-| Sequence | bỏ chiều cao + BatchNorm1d(512) | 32×512 |
-| BiLSTM | 2 lớp, hidden 256 mỗi chiều | 32×512 |
-| FC + CTC | Linear 512→33; CTC blank=0 | chuỗi ≤32 ký tự |
+| Tầng | Cấu hình | Kích thước đầu vào | Kích thước ra |
+|---|---|---|---|
+| Input | ảnh xám | 1×32×128 | 1×32×128 |
+| Conv1 | Conv 3×3, 1→64, BN, ReLU, MaxPool 2×2 | 1×32×128 | 64×16×64 |
+| Conv2 | Conv 3×3, 64→128, BN, ReLU, MaxPool 2×2 | 64×16×64 | 128×8×32 |
+| Conv3–4 | Conv 128→256, BN, ReLU; Conv 256→256, ReLU; MaxPool (2,1) | 128×8×32 | 256×4×32 |
+| Conv5–6 | Conv 256→512, BN, ReLU; Conv 512→512, ReLU; MaxPool (2,1) | 256×4×32 | 512×2×32 |
+| Conv7 | Conv 512→512, ReLU; MaxPool (2,1) | 512×2×32 | 512×1×32 |
+| Sequence | bỏ chiều cao + BatchNorm1d(512) | 512×1×32 | 32×512 |
+| BiLSTM | 2 lớp, hidden 256 mỗi chiều | 32×512 | 32×512 |
+| FC + CTC | Linear 512→33; CTC blank=0 | 32×512 | chuỗi ≤32 ký tự |
 
 ### 2.2.2. Kiến trúc VietOCR
 
@@ -265,18 +265,18 @@ VietOCR dùng backbone **VGG19-BN** gồm 5 khối tích chập (số lớp 2–
 ::figure hinh/f24_vietocr_arch.png | Hình 2 - 4. Kiến trúc VietOCR: VGG19-BN → Transformer encoder–decoder | 15.5
 
 ::table Bảng 2 - 6. Luồng tensor của VietOCR
-| Tầng | Cấu hình | Kích thước ra |
-|---|---|---|
-| Input | ảnh RGB | 3×32×128 |
-| VGG block 1 | 2×Conv 3×3 (64) + BN + ReLU + MaxPool 2×2 | 64×16×64 |
-| VGG block 2 | 2×Conv 3×3 (128) + BN + ReLU + MaxPool 2×2 | 128×8×32 |
-| VGG block 3 | 4×Conv 3×3 (256) + BN + ReLU + MaxPool (2,1) | 256×4×32 |
-| VGG block 4 | 4×Conv 3×3 (512) + BN + ReLU + MaxPool (2,1) | 512×2×32 |
-| VGG block 5 | 4×Conv 3×3 (512) + BN + ReLU + MaxPool (1,1) | 512×2×32 |
-| 1×1 conv + flatten | 512→256; duỗi 2×32 | 64×256 |
-| Transformer encoder | 6 lớp, d=256, 8 head, FFN 2048 | 64×256 |
-| Transformer decoder | 6 lớp, d=256, 8 head, cross-attention | seq×256 |
-| Output | Linear + softmax, vocab 36 | chuỗi ký tự |
+| Tầng | Cấu hình | Kích thước đầu vào | Kích thước ra |
+|---|---|---|---|
+| Input | ảnh RGB | 3×32×128 | 3×32×128 |
+| VGG block 1 | 2×Conv 3×3 (64) + BN + ReLU + MaxPool 2×2 | 3×32×128 | 64×16×64 |
+| VGG block 2 | 2×Conv 3×3 (128) + BN + ReLU + MaxPool 2×2 | 64×16×64 | 128×8×32 |
+| VGG block 3 | 4×Conv 3×3 (256) + BN + ReLU + MaxPool (2,1) | 128×8×32 | 256×4×32 |
+| VGG block 4 | 4×Conv 3×3 (512) + BN + ReLU + MaxPool (2,1) | 256×4×32 | 512×2×32 |
+| VGG block 5 | 4×Conv 3×3 (512) + BN + ReLU + MaxPool (1,1) | 512×2×32 | 512×2×32 |
+| 1×1 conv + flatten | 512→256; duỗi 2×32 | 512×2×32 | 64×256 |
+| Transformer encoder | 6 lớp, d=256, 8 head, FFN 2048 | 64×256 | 64×256 |
+| Transformer decoder | 6 lớp, d=256, 8 head, cross-attention | 64×256 (encoder); seq×256 (target) | seq×256 |
+| Output | Linear + softmax, vocab 36 | seq×256 | chuỗi ký tự |
 
 ### 2.2.3. Kiến trúc PARSeq
 
@@ -285,15 +285,15 @@ PARSeq dùng **ViT encoder** với patch 4×8 (128 token cho ảnh 32×128), emb
 ::figure hinh/f25_parseq_arch.png | Hình 2 - 5. Kiến trúc PARSeq: ViT encoder → decoder tự hồi quy | 15.5
 
 ::table Bảng 2 - 7. Luồng tensor của PARSeq
-| Tầng | Cấu hình | Kích thước ra |
-|---|---|---|
-| Input | ảnh RGB | 3×32×128 |
-| Patch embedding | patch 4×8, stride 4×8, 384 chiều | 8×16 = 128 token ×384 |
-| ViT encoder | 12 block, 6 head, MLP 1536 | 128×384 |
-| Transformer decoder | 1 lớp, 12 head, cross-attention | seq×384 |
-| Head | Linear 384→33 | 33 lớp |
-| Text embedding | 35 token ×384 | 35×384 |
-| Decode | tự hồi quy + hoán vị, refine 1, max length 25 | chuỗi ký tự |
+| Tầng | Cấu hình | Kích thước đầu vào | Kích thước ra |
+|---|---|---|---|
+| Input | ảnh RGB | 3×32×128 | 3×32×128 |
+| Patch embedding | patch 4×8, stride 4×8, 384 chiều | 3×32×128 | 8×16 = 128 token ×384 |
+| ViT encoder | 12 block, 6 head, MLP 1536 | 128×384 | 128×384 |
+| Transformer decoder | 1 lớp, 12 head, cross-attention | 128×384 (encoder); 35×384 (text) | seq×384 |
+| Head | Linear 384→33 | seq×384 | 33 lớp |
+| Text embedding | 35 token ×384 | 35 token | 35×384 |
+| Decode | tự hồi quy + hoán vị, refine 1, max length 25 | 33 lớp | chuỗi ký tự |
 
 ### 2.2.4. So sánh kiến trúc nhận dạng
 
