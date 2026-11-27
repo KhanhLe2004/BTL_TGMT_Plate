@@ -98,9 +98,9 @@ Huấn luyện 6 mô hình tuần tự trong khoảng **9 giờ 15 phút** trên
 
 | Mô hình | Accuracy | CER | Accuracy sau hậu xử lý | CER sau hậu xử lý |
 |---|---:|---:|---:|---:|
-| CRNN baseline | 30,67% | 21,23% | 29,33% | 19,88% |
-| VietOCR transfer | 56,00% | 17,27% | 53,52% | 16,59% |
-| PARSeq transfer | 83,43% | 3,64% | 81,33% | 4,62% |
+| CRNN baseline | 30,86% | 21,18% | 29,52% | 19,84% |
+| VietOCR transfer | 56,19% | 17,22% | 53,71% | 16,57% |
+| PARSeq transfer | 83,62% | 3,59% | 81,52% | 4,61% |
 
 ### Benchmark end-to-end (ms/ảnh)
 
