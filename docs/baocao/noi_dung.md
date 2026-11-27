@@ -157,7 +157,7 @@ Hai hộp được coi là khớp khi IoU = |A ∩ B| / |A ∪ B| đạt ngưỡ
 
 YOLOv8n scratch dùng kiến trúc YOLOv8n nguyên bản nhưng khởi tạo ngẫu nhiên. Mô hình gồm backbone CSPDarknet, neck PAN-FPN và head decoupled anchor-free. Backbone dùng các khối **C2f** để tăng luồng gradient; các lớp Conv stride 2 tạo các mức đặc trưng P1–P5. Khối **SPPF** ở P5 gộp thông tin đa tỉ lệ. Neck PAN-FPN gồm nhánh top-down tạo **FPN P4** trung gian rồi **Neck P3**, sau đó nhánh bottom-up tạo **Neck P4** và **Neck P5**. Head dự đoán trực tiếp hộp và lớp tại ba mức Neck P3/P4/P5, dùng DFL với `reg_max = 16`, không dùng anchor. Với input 640, mô hình có **3,16 triệu tham số** và khoảng **8,7 GFLOPs**.
 
-::figure hinh/f21_yolov8n_arch.png | Hình 2 - 1. Kiến trúc tổng quan YOLOv8n dùng cho cả scratch và COCO; head nhận Neck P3/P4/P5 | 15.5
+::figure hinh/f21_yolov8n_arch.png | Hình 2 - 1. Kiến trúc tổng quan YOLOv8n dùng cho cả scratch và COCO; head nhận Neck P3/P4/P5 và decode ra 5×8400 | 15.5
 
 ::table Bảng 2 - 1. Luồng tensor đầy đủ của YOLOv8n scratch (input 640)
 | Stage | Module | Kích thước đầu vào | Kích thước ra |
@@ -175,8 +175,9 @@ YOLOv8n scratch dùng kiến trúc YOLOv8n nguyên bản nhưng khởi tạo ng�
 | Head P3 | Detect decoupled, DFL | 64×80×80 | 65×80×80 |
 | Head P4 | Detect decoupled, DFL | 128×40×40 | 65×40×40 |
 | Head P5 | Detect decoupled, DFL | 256×20×20 | 65×20×20 |
+| Detect (decode) | Tổng hợp 3 head, decode | 65×80×80; 65×40×40; 65×20×20 | 5×8400 (4 box + 1 lớp) |
 
-Đầu ra head có 65 kênh cho mỗi vị trí: 64 kênh phân phối DFL (4 cạnh × 16 bin) và 1 kênh xác suất lớp `license_plate`.
+Đầu ra head có 65 kênh cho mỗi vị trí: 64 kênh phân phối DFL (4 cạnh × 16 bin) và 1 kênh xác suất lớp `license_plate`. Sau decode, lớp `Detect` trả tensor **5×8400** cho 1 lớp biển số: 4 tọa độ hộp + 1 xác suất lớp; 8400 = 6400 + 1600 + 400 (từ P3/P4/P5). Đây là output trước NMS; sau NMS số hộp thay đổi theo ảnh.
 
 ### 2.1.2. Kiến trúc YOLOv8n COCO
 
@@ -198,12 +199,15 @@ YOLOv8n COCO dùng **cùng kiến trúc và luồng tensor** với YOLOv8n scrat
 | Head P3 | Detect decoupled, DFL | 64×80×80 | 65×80×80 |
 | Head P4 | Detect decoupled, DFL | 128×40×40 | 65×40×40 |
 | Head P5 | Detect decoupled, DFL | 256×20×20 | 65×20×20 |
+| Detect (decode) | Tổng hợp 3 head, decode | 65×80×80; 65×40×40; 65×20×20 | 5×8400 (4 box + 1 lớp) |
+
+Sau decode, lớp `Detect` của YOLOv8n COCO cũng trả **5×8400** cho 1 lớp biển số (4 tọa độ + 1 xác suất lớp), trước NMS.
 
 ### 2.1.3. Kiến trúc YOLOv11s COCO
 
 YOLOv11s COCO thay khối C2f bằng **C3k2** và bổ sung **C2PSA** sau SPPF. C3k2 chia nhánh nhiều hơn để tăng dung lượng đặc trưng; C2PSA áp dụng attention theo vị trí/kênh, giúp mô hình tập trung vào vùng biển. Backbone rộng hơn (hệ số width 0,50), neck vẫn là PAN-FPN và head vẫn là decoupled anchor-free. Với input 640, mô hình có **9,43 triệu tham số** và khoảng **21,4 GFLOPs**, khởi tạo từ COCO và đóng vai trò transfer 2. Kiến trúc tổng quan ở Hình 2 - 2.
 
-::figure hinh/f22_yolov11s_arch.png | Hình 2 - 2. Kiến trúc tổng quan YOLOv11s với C3k2, SPPF và C2PSA | 15.5
+::figure hinh/f22_yolov11s_arch.png | Hình 2 - 2. Kiến trúc tổng quan YOLOv11s với C3k2, SPPF, C2PSA và decode 5×8400 | 15.5
 
 ::table Bảng 2 - 3. Luồng tensor đầy đủ của YOLOv11s COCO (input 640)
 | Stage | Module | Kích thước đầu vào | Kích thước ra |
@@ -221,6 +225,9 @@ YOLOv11s COCO thay khối C2f bằng **C3k2** và bổ sung **C2PSA** sau SPPF. 
 | Head P3 | Detect decoupled, DFL | 128×80×80 | 65×80×80 |
 | Head P4 | Detect decoupled, DFL | 256×40×40 | 65×40×40 |
 | Head P5 | Detect decoupled, DFL | 512×20×20 | 65×20×20 |
+| Detect (decode) | Tổng hợp 3 head, decode | 65×80×80; 65×40×40; 65×20×20 | 5×8400 (4 box + 1 lớp) |
+
+Sau decode, lớp `Detect` của YOLOv11s cũng trả **5×8400** cho 1 lớp biển số (4 tọa độ + 1 xác suất lớp), trước NMS.
 
 ### 2.1.4. So sánh ba kiến trúc detector
 

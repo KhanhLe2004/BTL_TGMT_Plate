@@ -103,8 +103,8 @@ def save(fig, name):
 def _detector_figure(top_boxes, neck_p3, fpn_p4, neck_p4, neck_p5,
                      head_shapes, params, filename, backbone_label):
     """Sơ đồ detector với đúng nhánh PAN-FPN: FPN P4, Neck P3/P4/P5."""
-    fig, ax = new_fig(7.5, 5.0, 25.0, 12.4, 0.2)
-    y_top, y_neck, y_neck4, y_head = 10.8, 7.2, 4.5, 1.7
+    fig, ax = new_fig(7.5, 5.2, 25.0, 12.4, -0.4)
+    y_top, y_neck, y_neck4, y_head = 10.8, 7.2, 4.5, 2.2
     w, h = 2.45, 1.65
     wn, hn = 2.65, 1.9
     xs = [1.5, 4.4, 7.3, 10.2, 13.1, 16.0]
@@ -152,9 +152,15 @@ def _detector_figure(top_boxes, neck_p3, fpn_p4, neck_p4, neck_p5,
         arrow(ax, x, y_neck - hn / 2, x, y_head + h / 2)
     arrow(ax, xs[4], y_neck4 - hn / 2, xs[4], y_head + h / 2)
 
-    ax.text(8.6, 0.58, "Head: decoupled anchor-free · DFL reg_max = 16",
-            ha="left", va="center", fontsize=6.8, color="#333333")
-    ax.text(24.8, 0.28, params, ha="right", va="center", fontsize=7.2,
+    # Output sau decode: 5×8400 cho 1 lớp (4 box + 1 class).
+    out_y, out_w, out_h = 0.55, 4.2, 1.1
+    box(ax, xs[4], out_y, out_w, out_h, "Detect output\n5×8400",
+        "4 box + 1 lớp", C_GREEN)
+    for x in xs[3:]:
+        arrow(ax, x, y_head - h / 2,
+              xs[4] + (x - xs[4]) * 0.25, out_y + out_h / 2)
+
+    ax.text(24.8, 12.15, params, ha="right", va="center", fontsize=7.2,
             color="#333333", fontweight="semibold")
     save(fig, filename)
 
