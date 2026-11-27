@@ -31,7 +31,7 @@ Báo cáo trình bày hệ thống nhận diện biển số xe Việt Nam gồm
 - **Phát hiện biển số:** baseline YOLOv8n from-scratch; transfer YOLOv8n COCO; transfer YOLOv11s COCO.
 - **Nhận dạng ký tự:** baseline CRNN nhỏ from-scratch; transfer VietOCR; transfer PARSeq.
 
-Bộ dữ liệu gồm 4.018 ảnh cho phát hiện và 5.244 crop biển số cho nhận dạng. Tập nhãn nhận dạng được chia theo nhóm (nguồn ảnh và chuỗi biển) để tránh rò rỉ dữ liệu. Sáu mô hình được huấn luyện tuần tự trong khoảng 9 giờ 15 phút và đánh giá trên cùng tập kiểm tra. Trên tập test, ba detector đạt mAP@0,5 lần lượt 0,903 (YOLOv8n scratch), 0,906 (YOLOv8n COCO) và 0,907 (YOLOv11s); YOLOv8n COCO có mAP@0,5:0,95 cao nhất (0,716). Với nhận dạng, CRNN baseline đạt 31,24%, VietOCR 56,57% và PARSeq 84,38% (CER 3,45%); hậu xử lý hiện làm giảm nhẹ kết quả của cả ba. Tổ hợp YOLOv8n COCO + PARSeq xử lý khoảng 482 ms/ảnh, còn YOLOv11s + PARSeq khoảng 489 ms/ảnh trên GPU RTX 3060 Laptop. Hệ thống được đóng gói thành ứng dụng web demo (FastAPI và React).
+Bộ dữ liệu gồm 4.018 ảnh cho phát hiện và 5.244 crop biển số cho nhận dạng. Tập nhãn nhận dạng được chia theo nhóm (nguồn ảnh và chuỗi biển) để tránh rò rỉ dữ liệu. Sáu mô hình được huấn luyện tuần tự trong khoảng 10 giờ 12 phút và đánh giá trên cùng tập kiểm tra. Trên tập test, ba detector đạt mAP@0,5 lần lượt 0,903 (YOLOv8n scratch), 0,906 (YOLOv8n COCO) và 0,907 (YOLOv11s); YOLOv8n COCO có mAP@0,5:0,95 cao nhất (0,716). Với nhận dạng, CRNN baseline đạt 31,24%, VietOCR 68,57% và PARSeq 86,48% (CER 3,13%); hậu xử lý hiện làm giảm nhẹ kết quả của cả ba. Tổ hợp YOLOv8n COCO + PARSeq xử lý khoảng 322 ms/ảnh, còn YOLOv11s + PARSeq khoảng 411 ms/ảnh trên GPU RTX 3060 Laptop. Hệ thống được đóng gói thành ứng dụng web demo (FastAPI và React).
 
 **Từ khóa:** nhận diện biển số xe, học sâu, transfer learning, YOLO, CRNN, VietOCR, PARSeq.
 
@@ -438,7 +438,7 @@ Cả ba detector dùng 2 workers để nạp và tăng cường dữ liệu song
 ## 4.3. Mô hình nhận dạng ký tự
 
 ::table Bảng 4 - 3. Cấu hình ba mô hình nhận dạng
-| Thông số | CRNN baseline | VietOCR transfer | PARSeq transfer |
+| Thông số | CRNN baseline | VietOCR 60 epoch | PARSeq 60 epoch |
 |---|---|---|---|
 | Kiến trúc | CNN tự build, BiLSTM, CTC | VGG19-BN, Transformer encoder–decoder | ViT encoder, Transformer decoder |
 | Khởi tạo | random | pretrained tiếng Việt | pretrained scene text |
@@ -446,9 +446,9 @@ Cả ba detector dùng 2 workers để nạp và tăng cường dữ liệu song
 | Đầu vào | 32×128, grayscale | 32×128, RGB | 32×128, RGB |
 | Mất mát | CTC | cross-entropy | cross-entropy |
 | Giải mã | greedy | chọn bố cục theo confidence | tự hồi quy |
-| Epoch / batch | 120 / 32 | 36 / 24 | 30 / 16 |
+| Epoch / batch | 120 / 32 | 60 / 24 | 60 / 16 |
 | Workers | 4 | 4 | 4 |
-| Thời gian huấn luyện | 39,7 phút | 28,0 phút | 33,4 phút |
+| Thời gian huấn luyện | 39,7 phút | 47,9 phút | 71,4 phút |
 
 ## 4.4. Pipeline end-to-end
 
@@ -522,59 +522,59 @@ Hình 5 - 1 là đường cong mAP@0,5 và box loss trên validation trong quá 
 
 Hình 5 - 4 là đường cong accuracy và CER trên validation trong quá trình huấn luyện; Bảng 5 - 2 và Hình 5 - 5 là kết quả sau huấn luyện.
 
-::figure hinh/f54_ocr_curves.png | Hình 5 - 4. Đường cong huấn luyện của ba mô hình nhận dạng | 13
+::figure hinh/f54_ocr_curves.png | Hình 5 - 4. Đường cong huấn luyện của ba mô hình nhận dạng (VietOCR/PARSeq 60 epoch) | 13
 
 ::table Bảng 5 - 2. Kết quả nhận dạng trên tập kiểm tra (525 crop)
 | Mô hình | Accuracy | CER | Accuracy sau hậu xử lý | CER sau hậu xử lý |
 |---|---|---|---|---|
 | CRNN baseline | 31,24% | 21,09% | 29,90% | 19,77% |
-| VietOCR transfer | 56,57% | 17,09% | 54,10% | 16,46% |
-| PARSeq transfer | 84,38% | 3,45% | 82,29% | 4,50% |
+| VietOCR 60 epoch | 68,57% | 11,00% | 67,43% | 10,51% |
+| PARSeq 60 epoch | 86,48% | 3,13% | 85,33% | 3,29% |
 
 Ghi chú: trong quá trình rà soát, 07 nhãn test đã được sửa theo ảnh gốc: `49E77294→30E77294`, `88H128945→88H128949`, `29X01699→29F03899`, `TH6366→TM6366`, `25AE36819→29AE36819`, `35B472730→34B172730`, `36L94741→36L92741`. Các số trong bảng đã tính theo nhãn đúng.
 
-::figure hinh/f55_ocr_bars.png | Hình 5 - 5. So sánh accuracy và CER của ba mô hình nhận dạng | 13
+::figure hinh/f55_ocr_bars.png | Hình 5 - 5. So sánh accuracy và CER của ba mô hình nhận dạng sau 60 epoch | 13
 
-**Nhận xét:** PARSeq cao nhất, hơn CRNN baseline 53,1 điểm accuracy và giảm CER từ 21,09% xuống 3,45%; VietOCR hơn baseline 25,3 điểm. Cả hai mô hình transfer đều dùng pretrained, nhưng PARSeq vượt VietOCR 27,8 điểm nhờ kiến trúc ViT/Transformer hoán vị và nguồn pretrained scene text phù hợp hơn. Hậu xử lý hiện làm giảm accuracy của cả ba (CRNN −1,3; VietOCR −2,5; PARSeq −2,1 điểm) và không bù được số mẫu bị làm sai (riêng PARSeq không sửa được mẫu sai nào), nên kết quả chính nên lấy trước hậu xử lý; các luật sửa hình dạng/định dạng cần được rà soát trước khi dùng trong pipeline. Do cách chia nhóm, 521/525 crop test là chuỗi chưa xuất hiện trong train/val; 4 mẫu trùng chuỗi với train/val, nên đây vẫn là đánh giá gần như không rò rỉ.
+**Nhận xét:** PARSeq cao nhất, hơn CRNN baseline 55,2 điểm accuracy và giảm CER từ 21,09% xuống 3,13%; VietOCR hơn baseline 37,3 điểm. Cả hai mô hình transfer đều dùng pretrained, nhưng PARSeq vượt VietOCR 17,9 điểm nhờ kiến trúc ViT/Transformer hoán vị và nguồn pretrained scene text phù hợp hơn. Hậu xử lý hiện làm giảm accuracy của cả ba (CRNN −1,3; VietOCR −1,1; PARSeq −1,1 điểm) và không bù được số mẫu bị làm sai (riêng PARSeq không sửa được mẫu sai nào), nên kết quả chính nên lấy trước hậu xử lý; các luật sửa hình dạng/định dạng cần được rà soát trước khi dùng trong pipeline. Do cách chia nhóm, 521/525 crop test là chuỗi chưa xuất hiện trong train/val; 4 mẫu trùng chuỗi với train/val, nên đây vẫn là đánh giá gần như không rò rỉ.
 
 ## 5.4. Phân tích lỗi của PARSeq
 
 Hình 5 - 6 thống kê độ chính xác theo bố cục biển; Hình 5 - 7 minh họa các mẫu đúng có confidence thấp và mẫu sai có confidence cao.
 
-::figure hinh/f56_parseq_layout.png | Hình 5 - 6. Độ chính xác của PARSeq theo bố cục biển | 13
+::figure hinh/f56_parseq_layout.png | Hình 5 - 6. Độ chính xác của PARSeq 60 epoch theo bố cục biển | 13
 
-::figure hinh/f57_parseq_examples.png | Hình 5 - 7. Ví dụ dự đoán đúng/sai của PARSeq | 13
+::figure hinh/f57_parseq_examples.png | Hình 5 - 7. Ví dụ dự đoán đúng/sai của PARSeq 60 epoch | 13
 
-**Phân tích:** Trên 525 crop, PARSeq đọc đúng 443 mẫu (84,38%) và sai 82. Hậu xử lý còn 432 mẫu đúng (82,29%): làm mất 11 mẫu đúng và không sửa được mẫu sai nào.
+**Phân tích:** Trên 525 crop, PARSeq đọc đúng 454 mẫu (86,48%) và sai 71. Hậu xử lý còn 448 mẫu đúng (85,33%): làm mất 6 mẫu đúng và không sửa được mẫu sai nào.
 
-Theo bố cục biển: biển một dòng đạt 158/167 (94,6%); ô tô hai dòng 53/64 (82,8%); xe máy cũ 63/74 (85,1%); dạng cao 50/67 (74,6%); dải nhập nhằng giữa ô tô hai dòng và xe máy cũ 119/153 (77,8%). Hai nhóm thấp nhất là dạng cao và dải nhập nhằng, nơi hình dạng biển và việc tách dòng dễ sai.
+Theo bố cục biển: biển một dòng đạt 160/167 (95,8%); ô tô hai dòng 52/65 (80,0%); xe máy cũ 64/77 (83,1%); dạng cao 50/66 (75,8%); dải nhập nhằng giữa ô tô hai dòng và xe máy cũ 128/150 (85,3%). Hai nhóm thấp nhất là dạng cao và ô tô hai dòng, nơi hình dạng biển và việc tách dòng dễ sai.
 
 Theo hướng ảnh: 510 mẫu ở 0°, 3 mẫu 90°, 7 mẫu 180° và 5 mẫu 270°. Độ tin cậy trung bình của mẫu đúng là 0,986, của mẫu sai là 0,895; tuy vậy nhiều lỗi vẫn có confidence gần 1,0 nên ngưỡng confidence chỉ phát hiện được một phần.
 
 Trong 87 lỗi, 75 lỗi thay thế ký tự với cùng độ dài và 12 lỗi làm lệch độ dài. Các cặp nhầm nhiều nhất là 9→8 (7), 8→9 (6), 5→6 (6), 3→2 (5), 5→9 (5), U→D (4), 6→8 (4), 8→0 và 0→8 (4 mỗi cặp). Phần lớn là các cặp chữ số có hình dạng gần nhau.
 
-Hậu xử lý làm sai 11 mẫu đã đúng, chủ yếu ở nhóm 9 ký tự có hình dạng hai dòng hoặc dải nhập nhằng. Ví dụ, 89E141591 thành 89E-415.91 và 29B224445 thành 29B-244.45. Nguyên nhân là bước sửa mâu thuẫn hình dạng xóa một ký tự để đưa chuỗi về định dạng ô tô; bước này cần được tắt hoặc chỉ áp dụng khi ký tự bị xóa có confidence rất thấp.
+Hậu xử lý làm sai 6 mẫu đã đúng, chủ yếu ở nhóm 9 ký tự có hình dạng hai dòng hoặc dải nhập nhằng. Ví dụ, 89E141591 thành 89E-415.91 và 29B224445 thành 29B-244.45. Nguyên nhân là bước sửa mâu thuẫn hình dạng xóa một ký tự để đưa chuỗi về định dạng ô tô; bước này cần được tắt hoặc chỉ áp dụng khi ký tự bị xóa có confidence rất thấp.
 
 ## 5.5. Thời gian xử lý end-to-end
 
 Bảng 5 - 3 và Hình 5 - 8 là thời gian trung bình của 9 tổ hợp detector × OCR trên 10 ảnh kiểm tra.
 
 ::table Bảng 5 - 3. Thời gian xử lý trung bình end-to-end (ms/ảnh)
-| Detector | CRNN baseline | VietOCR transfer | PARSeq transfer |
+| Detector | CRNN baseline | VietOCR 60 epoch | PARSeq 60 epoch |
 |---|---|---|---|
-| YOLOv8n scratch | 195,5 | 2.293,6 | 511,1 |
-| YOLOv8n COCO | 193,5 | 2.105,5 | 482,5 |
-| YOLOv11s COCO | 233,6 | 2.413,5 | 489,1 |
+| YOLOv8n scratch | 142,1 | 1.626,5 | 333,0 |
+| YOLOv8n COCO | 144,7 | 1.443,2 | 322,0 |
+| YOLOv11s COCO | 161,0 | 2.040,8 | 411,2 |
 
 ::figure hinh/f58_benchmark.png | Hình 5 - 8. Thời gian xử lý trung bình của 9 tổ hợp | 13
 
-CRNN nhanh nhất, VietOCR chậm nhất, PARSeq ở mức trung bình. Tổ hợp nhanh nhất là YOLOv8n COCO + CRNN (193,5 ms) nhưng CRNN chỉ đạt 31,24%. Trong các tổ hợp có độ chính xác cao, YOLOv8n COCO + PARSeq mất 482,5 ms và YOLOv11s + PARSeq mất 489,1 ms. Nếu ưu tiên recall, chọn YOLOv11s + PARSeq; nếu ưu tiên localization và tốc độ, chọn YOLOv8n COCO + PARSeq. VietOCR chậm 2,1–2,4 giây/ảnh vì phải thử cả bố cục một dòng và hai dòng. Các số đo trên 10 ảnh, chưa tối ưu ONNX/TensorRT, nên chỉ dùng để so sánh tương đối.
+CRNN nhanh nhất, VietOCR chậm nhất, PARSeq ở mức trung bình. Tổ hợp nhanh nhất là YOLOv8n scratch + CRNN (142,1 ms) nhưng CRNN chỉ đạt 31,24%. Trong các tổ hợp có độ chính xác cao, YOLOv8n COCO + PARSeq mất 322,0 ms và YOLOv11s + PARSeq mất 411,2 ms. Nếu ưu tiên recall, chọn YOLOv11s + PARSeq; nếu ưu tiên localization và tốc độ, chọn YOLOv8n COCO + PARSeq. VietOCR chậm 1,4–2,0 giây/ảnh vì phải thử cả bố cục một dòng và hai dòng. Các số đo trên 10 ảnh, sau warm-up, chưa tối ưu ONNX/TensorRT, nên chỉ dùng để so sánh tương đối.
 
 ## 5.6. Thảo luận
 
-**Ảnh hưởng của pretrained.** Với phát hiện, pretrained COCO chỉ cải thiện 0,4 điểm mAP@0,5 nhưng cải thiện 2,1 điểm mAP@0,5:0,95, 2,7 điểm precision và 1,4 điểm recall so với YOLOv8n scratch. Baseline đã đạt 0,903 mAP@0,5 nên dư địa của pretrained trên chỉ số dễ này không lớn; lợi ích rõ hơn ở chất lượng hộp. Với nhận dạng, transfer learning tạo khoảng cách lớn: VietOCR hơn baseline 25,3 điểm và PARSeq hơn baseline 53,1 điểm accuracy; CER giảm từ 21,09% xuống 17,09% và 3,45%. Đây là kết quả phù hợp với kỳ vọng: bài toán chuỗi ký tự khó hơn và mô hình nhỏ huấn luyện từ đầu bị giới hạn bởi dữ liệu.
+**Ảnh hưởng của pretrained.** Với phát hiện, pretrained COCO chỉ cải thiện 0,4 điểm mAP@0,5 nhưng cải thiện 2,1 điểm mAP@0,5:0,95, 2,7 điểm precision và 1,4 điểm recall so với YOLOv8n scratch. Baseline đã đạt 0,903 mAP@0,5 nên dư địa của pretrained trên chỉ số dễ này không lớn; lợi ích rõ hơn ở chất lượng hộp. Với nhận dạng, transfer learning tạo khoảng cách lớn: VietOCR hơn baseline 37,3 điểm và PARSeq hơn baseline 55,2 điểm accuracy; CER giảm từ 21,09% xuống 11,00% và 3,13%. Đây là kết quả phù hợp với kỳ vọng: bài toán chuỗi ký tự khó hơn và mô hình nhỏ huấn luyện từ đầu bị giới hạn bởi dữ liệu.
 
-**Đánh đổi kiến trúc, độ chính xác và tốc độ.** YOLOv11s có recall cao nhất nhưng mAP@0,5:0,95 thấp hơn YOLOv8n COCO; mô hình lớn hơn không tự động tốt hơn ở mọi tiêu chí. PARSeq vừa chính xác nhất vừa nhanh hơn VietOCR trong benchmark (482–489 ms so với 2,1–2,4 giây cho toàn pipeline), nhờ không phải thử hai bố cục. Hậu xử lý hiện là điểm yếu: nó làm giảm accuracy của cả ba mô hình OCR và làm mất 11 mẫu đúng của PARSeq, nên cần được sửa trước khi đưa vào sử dụng thực tế.
+**Đánh đổi kiến trúc, độ chính xác và tốc độ.** YOLOv11s có recall cao nhất nhưng mAP@0,5:0,95 thấp hơn YOLOv8n COCO; mô hình lớn hơn không tự động tốt hơn ở mọi tiêu chí. PARSeq vừa chính xác nhất vừa nhanh hơn VietOCR trong benchmark (322–411 ms so với 1,4–2,0 giây cho toàn pipeline), nhờ không phải thử hai bố cục. Hậu xử lý hiện là điểm yếu: nó làm giảm accuracy của cả ba mô hình OCR và làm mất 6 mẫu đúng của PARSeq, nên cần được sửa trước khi đưa vào sử dụng thực tế.
 
 **Hạn chế của thực nghiệm.** Dữ liệu còn nhỏ và chưa đa dạng về thành phố, camera, thời điểm; baseline CRNN chỉ đạt 31,24% cho thấy huấn luyện từ đầu trên dữ liệu này còn khó. Chưa đánh giá end-to-end trên toàn bộ tập kiểm tra (tỷ lệ biển được phát hiện và đọc đúng hoàn toàn); benchmark chỉ dùng 10 ảnh và chưa tối ưu tốc độ.
 
@@ -582,7 +582,7 @@ CRNN nhanh nhất, VietOCR chậm nhất, PARSeq ở mức trung bình. Tổ h�
 
 ## 6.1. Kết luận
 
-Đề tài đã tổ chức hệ thống theo đúng chiến lược baseline và transfer learning: một mô hình nhỏ huấn luyện từ đầu và hai mô hình transfer cho mỗi bài toán. Trên tập kiểm tra, YOLOv8n COCO đạt mAP@0,5 = 0,906 và mAP@0,5:0,95 = 0,716; YOLOv11s đạt recall cao nhất 0,961. Với nhận dạng, PARSeq đạt 84,38% accuracy và CER 3,45%, cao hơn CRNN baseline 53,1 điểm và VietOCR 27,8 điểm. Tổ hợp YOLOv8n COCO + PARSeq xử lý khoảng 482 ms/ảnh, còn YOLOv11s + PARSeq khoảng 489 ms/ảnh trên GPU laptop.
+Đề tài đã tổ chức hệ thống theo đúng chiến lược baseline và transfer learning: một mô hình nhỏ huấn luyện từ đầu và hai mô hình transfer cho mỗi bài toán. Trên tập kiểm tra, YOLOv8n COCO đạt mAP@0,5 = 0,906 và mAP@0,5:0,95 = 0,716; YOLOv11s đạt recall cao nhất 0,961. Với nhận dạng, PARSeq đạt 86,48% accuracy và CER 3,13%, cao hơn CRNN baseline 55,2 điểm và VietOCR 17,9 điểm. Tổ hợp YOLOv8n COCO + PARSeq xử lý khoảng 322 ms/ảnh, còn YOLOv11s + PARSeq khoảng 411 ms/ảnh trên GPU laptop.
 
 Từ kết quả, chúng em rút ra bốn nhận xét: (i) transfer learning cải thiện rất rõ với bài toán nhận dạng chuỗi, còn với phát hiện mức cải thiện khiêm tốn vì baseline đã mạnh; (ii) kiến trúc và nguồn pretrained quan trọng: PARSeq vượt VietOCR dù cùng là mô hình transfer; (iii) hậu xử lý theo luật hiện làm giảm kết quả và cần được rà soát; (iv) cần đánh giá end-to-end và bổ sung dữ liệu để kết luận vững hơn.
 
@@ -590,7 +590,7 @@ Từ kết quả, chúng em rút ra bốn nhận xét: (i) transfer learning c�
 
 - Dữ liệu còn hạn chế về quy mô và độ đa dạng; biển xe máy điện và biển cũ 6–7 ký tự còn ít.
 - CRNN baseline chỉ đạt 31,24%, cho thấy huấn luyện từ đầu trên dữ liệu nhỏ còn khó; cần thêm dữ liệu hoặc khởi tạo transfer cho baseline này.
-- Hậu xử lý hiện làm giảm accuracy của cả ba mô hình OCR và làm mất 11 mẫu đúng của PARSeq; các luật sửa hình dạng/định dạng chưa được kiểm chứng đầy đủ.
+- Hậu xử lý hiện làm giảm accuracy của cả ba mô hình OCR và làm mất 6 mẫu đúng của PARSeq; các luật sửa hình dạng/định dạng chưa được kiểm chứng đầy đủ.
 - YOLOv11s có recall cao nhất nhưng mAP@0,5:0,95 thấp hơn YOLOv8n COCO; việc chọn detector phụ thuộc mục tiêu (bỏ sót hay hộp khít).
 - Chưa đánh giá end-to-end trên toàn bộ tập kiểm tra.
 - Hệ thống hoạt động theo tập đóng, chưa có cơ chế từ chối ảnh không chứa biển số.
@@ -601,7 +601,7 @@ Từ kết quả, chúng em rút ra bốn nhận xét: (i) transfer learning c�
 
 ## 6.3. Hướng phát triển
 
-1) Sửa hậu xử lý: tắt hoặc thu hẹp bước sửa mâu thuẫn hình dạng, kiểm tra lại trên toàn bộ tập test; kỳ vọng khôi phục khoảng 11 mẫu đúng của PARSeq.
+1) Sửa hậu xử lý: tắt hoặc thu hẹp bước sửa mâu thuẫn hình dạng, kiểm tra lại trên toàn bộ tập test; kỳ vọng khôi phục khoảng 6 mẫu đúng của PARSeq.
 2) Bổ sung dữ liệu cho biển hiếm, điều kiện chụp khó; thử CRNN transfer (khởi tạo VGG từ VietOCR) để cải thiện baseline.
 3) Đánh giá end-to-end (phát hiện + nhận dạng) trên toàn bộ tập kiểm tra.
 4) Tối ưu tốc độ bằng ONNX/TensorRT và theo dõi video.

@@ -40,8 +40,8 @@ data:
   test_labels: dataset/ocr_dataset/labels/test.txt
 
 train:
-  epochs: 36
-  patience: 12
+  epochs: 60
+  patience: 60
   img_h: 32
   img_w: 128                    # giữ đúng phân phối checkpoint gốc
   batch: 24
@@ -65,5 +65,5 @@ inference:
   layout_margin: 0.02           # tuned trên val: 0.02–0.03 tốt nhất
 
 output:
-  checkpoint: checkpoints/ocr/vietocr_clean_best.pth
-  log_dir: results/train_logs/ocr/vietocr_clean
+  checkpoint: checkpoints/ocr/vietocr_60ep_best.pth
+  log_dir: results/train_logs/ocr/vietocr_60ep

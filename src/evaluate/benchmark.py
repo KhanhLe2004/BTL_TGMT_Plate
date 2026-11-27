@@ -36,8 +36,8 @@ DETECTORS = {
 }
 OCR_MODELS = {
     "crnn": ("src.ocr.crnn.model", "CRNNModel", "checkpoints/ocr/crnn_baseline_best.pth"),
-    "vietocr": ("src.ocr.vietocr.model", "VietOCRModel", "checkpoints/ocr/vietocr_clean_best.pth"),
-    "parseq": ("src.ocr.parseq.model", "PARSeqModel", "checkpoints/ocr/parseq_best.pth"),
+    "vietocr": ("src.ocr.vietocr.model", "VietOCRModel", "checkpoints/ocr/vietocr_60ep_best.pth"),
+    "parseq": ("src.ocr.parseq.model", "PARSeqModel", "checkpoints/ocr/parseq_60ep_best.pth"),
 }
 
 
@@ -69,6 +69,8 @@ def main() -> None:
             log.warning("Bỏ qua detector %s (chưa có checkpoint)", key)
             continue
         det = _instantiate(spec)
+        # Warm-up: lần suy luận đầu thường chậm do CUDA/kernel; không tính vào mean.
+        det.detect(imread_unicode(files[0]))
         times = []
         for f in files:
             img = imread_unicode(f)
@@ -97,6 +99,9 @@ def main() -> None:
             img = imread_unicode(f)
             h, w = img.shape[:2]
             crops.append(img[int(h * 0.3) : int(h * 0.5), int(w * 0.2) : int(w * 0.8)])
+        # Warm-up trước khi đo.
+        if crops:
+            ocr.recognize(crops[0])
         times = []
         for c in crops:
             t0 = time.perf_counter()
@@ -117,6 +122,8 @@ def main() -> None:
                 ocr = _instantiate(ospec)
             except Exception:
                 continue
+            # Warm-up tổ hợp trước khi đo.
+            run_pipeline(imread_unicode(files[0]), det, ocr)
             total_times = []
             for f in files[:10]:
                 img = imread_unicode(f)

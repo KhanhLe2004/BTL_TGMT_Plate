@@ -84,7 +84,7 @@ Demo cũng bật **bộ lọc chất lượng crop**: biển bị cắt/nửa bi
 
 ## Kết quả test (27/11/2026)
 
-Huấn luyện 6 mô hình tuần tự trong khoảng **9 giờ 15 phút** trên RTX 3060 Laptop 6 GB.
+Huấn luyện 6 mô hình tuần tự trong khoảng **10 giờ 12 phút** trên RTX 3060 Laptop 6 GB.
 
 ### Phát hiện (401 ảnh, 591 biển)
 
@@ -99,16 +99,16 @@ Huấn luyện 6 mô hình tuần tự trong khoảng **9 giờ 15 phút** trên
 | Mô hình | Accuracy | CER | Accuracy sau hậu xử lý | CER sau hậu xử lý |
 |---|---:|---:|---:|---:|
 | CRNN baseline | 31,24% | 21,09% | 29,90% | 19,77% |
-| VietOCR transfer | 56,57% | 17,09% | 54,10% | 16,46% |
-| PARSeq transfer | 84,38% | 3,45% | 82,29% | 4,50% |
+| VietOCR 60 epoch | 68,57% | 11,00% | 67,43% | 10,51% |
+| PARSeq 60 epoch | 86,48% | 3,13% | 85,33% | 3,29% |
 
 ### Benchmark end-to-end (ms/ảnh)
 
 | Tổ hợp | Thời gian |
 |---|---:|
-| YOLOv8n COCO + CRNN | 193,5 |
-| YOLOv8n COCO + PARSeq | 482,5 |
-| YOLOv11s COCO + PARSeq | 489,1 |
+| YOLOv8n COCO + CRNN | 144,7 |
+| YOLOv8n COCO + PARSeq | 322,0 |
+| YOLOv11s COCO + PARSeq | 411,2 |
 
 Báo cáo đầy đủ: `docs/baocao/BaoCao_BTL_NhanDienBienSoXe.docx`. Hậu xử lý hiện làm giảm nhẹ accuracy của cả ba mô hình OCR; kết quả chính nên lấy trước hậu xử lý.
 

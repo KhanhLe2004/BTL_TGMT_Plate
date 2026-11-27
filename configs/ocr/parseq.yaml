@@ -15,8 +15,8 @@ data:
   test_labels: dataset/ocr_dataset/labels/test.txt
 
 train:
-  epochs: 30
-  patience: 8
+  epochs: 60
+  patience: 60
   batch: 16
   workers: 4                    # 4 worker ổn định (8 gây lỗi shm.dll trên Windows)
   lr: 0.0007
@@ -26,5 +26,5 @@ train:
   seed: 42
   precision: 16-mixed
   pretrained_url: https://github.com/baudm/parseq/releases/download/v1.0.0/parseq-bb5792a6.pt
-  output: checkpoints/ocr/parseq_best.pth
-  log_dir: results/train_logs/ocr/parseq
+  output: checkpoints/ocr/parseq_60ep_best.pth
+  log_dir: results/train_logs/ocr/parseq_60ep

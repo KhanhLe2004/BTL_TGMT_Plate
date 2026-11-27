@@ -58,13 +58,13 @@ OCR_REGISTRY = {
     "vietocr": {
         "module": "src.ocr.vietocr.model",
         "cls": "VietOCRModel",
-        "weights": CHECKPOINTS_DIR / "ocr" / "vietocr_clean_best.pth",
+        "weights": CHECKPOINTS_DIR / "ocr" / "vietocr_60ep_best.pth",
         "config": CONFIGS_DIR / "ocr" / "vietocr.yaml",
     },
     "parseq": {
         "module": "src.ocr.parseq.model",
         "cls": "PARSeqModel",
-        "weights": CHECKPOINTS_DIR / "ocr" / "parseq_best.pth",
+        "weights": CHECKPOINTS_DIR / "ocr" / "parseq_60ep_best.pth",
         "config": CONFIGS_DIR / "ocr" / "parseq.yaml",
     },
 }

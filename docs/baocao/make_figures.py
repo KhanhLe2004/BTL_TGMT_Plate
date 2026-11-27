@@ -48,8 +48,8 @@ DET_NAMES = {
 }
 OCR_NAMES = {
     "crnn": "CRNN baseline",
-    "vietocr": "VietOCR transfer",
-    "parseq": "PARSeq transfer",
+    "vietocr": "VietOCR 60 epoch",
+    "parseq": "PARSeq 60 epoch",
 }
 
 
@@ -343,16 +343,16 @@ def parse_tb(rel: str) -> dict[int, tuple[float, float]]:
 
 def fig_ocr_curves() -> None:
     crnn = parse_epoch_log("results/train_logs/ocr/crnn_baseline/train.log")
-    viet = parse_epoch_log("results/train_logs/ocr/vietocr_clean/train.log")
-    parseq = parse_tb("results/train_logs/ocr/parseq/lightning_logs")
+    viet = parse_epoch_log("results/train_logs/ocr/vietocr_60ep/train.log")
+    parseq = parse_tb("results/train_logs/ocr/parseq_60ep/lightning_logs")
 
     series = []
     if crnn:
         series.append(("CRNN baseline", GRAY, {e: (v[1], v[2]) for e, v in crnn.items()}))
     if viet:
-        series.append(("VietOCR transfer", BLUE, {e: (v[1], v[2]) for e, v in viet.items()}))
+        series.append(("VietOCR 60 epoch", BLUE, {e: (v[1], v[2]) for e, v in viet.items()}))
     if parseq:
-        series.append(("PARSeq transfer", GREEN, parseq))
+        series.append(("PARSeq 60 epoch", GREEN, parseq))
     if not series:
         warn("thiếu log OCR")
         return
@@ -375,12 +375,12 @@ def fig_ocr_curves() -> None:
 
 
 def fig_ocr_bars() -> None:
-    data = load_json("results/evaluation/ocr/ocr_metrics.json")
+    data = load_json("results/evaluation/ocr_60ep/ocr_metrics.json")
     if not data:
         return
     keys = [("crnn", "CRNN\nbaseline", GRAY),
-            ("vietocr", "VietOCR\ntransfer", BLUE),
-            ("parseq", "PARSeq\ntransfer", GREEN)]
+            ("vietocr", "VietOCR\n60 epoch", BLUE),
+            ("parseq", "PARSeq\n60 epoch", GREEN)]
     fig, axes = plt.subplots(1, 2, figsize=(6.8, 3.0))
     x = np.arange(len(keys))
     for i, (key, label, color) in enumerate(keys):
@@ -409,7 +409,7 @@ def fig_ocr_bars() -> None:
 
 
 def fig_parseq_layout() -> None:
-    p = ROOT / "results" / "evaluation" / "ocr" / "per_sample_parseq.csv"
+    p = ROOT / "results" / "evaluation" / "ocr_60ep" / "per_sample_parseq.csv"
     if not p.exists():
         warn("thiếu per_sample_parseq.csv")
         return
@@ -439,7 +439,7 @@ def fig_parseq_layout() -> None:
 
 
 def fig_parseq_examples() -> None:
-    p = ROOT / "results" / "evaluation" / "ocr" / "per_sample_parseq.csv"
+    p = ROOT / "results" / "evaluation" / "ocr_60ep" / "per_sample_parseq.csv"
     if not p.exists():
         warn("thiếu per_sample_parseq.csv")
         return
