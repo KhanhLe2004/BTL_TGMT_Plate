@@ -504,8 +504,10 @@ def main() -> None:
     fig_benchmark()
     # Hình kiến trúc 2-1..2-5 (script riêng, cùng thư mục).
     from make_architecture_figures import main as make_arch
+    from make_learning_curves import main as make_learning
 
     make_arch()
+    make_learning()
     print("Done:", OUT)
 
 

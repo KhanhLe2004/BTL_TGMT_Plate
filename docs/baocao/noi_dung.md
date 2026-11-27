@@ -572,7 +572,35 @@ Bảng 5 - 3 và Hình 5 - 8 là thời gian trung bình của 9 tổ hợp dete
 
 **Nhận xét Hình 5 - 8:** CRNN nhanh nhất, VietOCR chậm nhất, PARSeq ở mức trung bình. Tổ hợp nhanh nhất là YOLOv8n scratch + CRNN (142,1 ms) nhưng CRNN chỉ đạt 31,24%. Trong các tổ hợp có độ chính xác cao, YOLOv8n COCO + PARSeq mất 322,0 ms và YOLOv11s + PARSeq mất 411,2 ms. Nếu ưu tiên recall, chọn YOLOv11s + PARSeq; nếu ưu tiên localization và tốc độ, chọn YOLOv8n COCO + PARSeq. VietOCR chậm 1,4–2,0 giây/ảnh vì phải thử cả bố cục một dòng và hai dòng. Các số đo trên 10 ảnh, sau warm-up, chưa tối ưu ONNX/TensorRT, nên chỉ dùng để so sánh tương đối.
 
-## 5.6. Thảo luận
+## 5.6. Đường cong huấn luyện chi tiết
+
+Các hình 5 - 9 đến 5 - 14 vẽ đường cong huấn luyện của từng mô hình. Với detector, loss là tổng box + cls + dfl; trục “accuracy” dùng **mAP trên validation** vì mAP là metric phù hợp hơn accuracy cho bài toán phát hiện. CRNN và VietOCR chỉ log train loss, val accuracy và val CER (không log val loss hoặc train accuracy); PARSeq có train/val loss và val accuracy/NED. Các hình dùng đúng các metric sẵn có, không suy diễn thêm.
+
+::figure hinh/f59_learning_yolov8n_scratch.png | Hình 5 - 9. Đường cong huấn luyện YOLOv8n scratch: tổng loss train/val và mAP trên validation | 15
+
+**Nhận xét Hình 5 - 9:** Loss giảm mạnh trong 10 epoch đầu rồi chững dần; mAP@0,5 tăng nhanh và đạt khoảng 0,90, còn mAP@0,5:0,95 khoảng 0,68–0,70. Val loss cao hơn train loss nhẹ ở cuối, cho thấy mô hình bắt đầu overfit nhưng mức độ chưa lớn.
+
+::figure hinh/f60_learning_yolov8n_coco.png | Hình 5 - 10. Đường cong huấn luyện YOLOv8n COCO: tổng loss train/val và mAP trên validation | 15
+
+**Nhận xét Hình 5 - 10:** Nhờ khởi tạo COCO, loss xuất phát thấp hơn bản scratch và giảm ổn định; mAP@0,5 đạt khoảng 0,91, mAP@0,5:0,95 khoảng 0,72. Đây là mô hình cân bằng nhất giữa chất lượng hộp và độ ổn định.
+
+::figure hinh/f61_learning_yolov11s.png | Hình 5 - 11. Đường cong huấn luyện YOLOv11s COCO: tổng loss train/val và mAP trên validation | 15
+
+**Nhận xét Hình 5 - 11:** Loss giảm nhanh nhưng dao động mạnh hơn hai mô hình YOLOv8n; mAP@0,5 vẫn đạt khoảng 0,91 trong khi mAP@0,5:0,95 chỉ khoảng 0,65. Kết quả này phù hợp với việc YOLOv11s có recall cao nhưng hộp kém khít hơn.
+
+::figure hinh/f62_learning_crnn.png | Hình 5 - 12. Đường cong huấn luyện CRNN baseline: train loss, val accuracy và val CER | 15
+
+**Nhận xét Hình 5 - 12:** Train loss giảm gần về 0 nhưng val accuracy chỉ bão hòa quanh 28% và CER còn khoảng 20%; khoảng cách train–validation lớn cho thấy CRNN từ đầu bị giới hạn bởi dữ liệu nhỏ và chưa học được biểu diễn tổng quát.
+
+::figure hinh/f63_learning_vietocr.png | Hình 5 - 13. Đường cong huấn luyện VietOCR 60 epoch: train loss, val accuracy và val CER | 15
+
+**Nhận xét Hình 5 - 13:** VietOCR hội tụ rõ sau khoảng 20–25 epoch; val accuracy đạt khoảng 60% và val CER khoảng 12,5%. Train loss tiếp tục giảm trong khi validation chững lại, nên checkpoint tốt nhất được chọn theo validation thay vì epoch cuối.
+
+::figure hinh/f64_learning_parseq.png | Hình 5 - 14. Đường cong huấn luyện PARSeq 60 epoch: train/val loss, val accuracy và val CER | 15
+
+**Nhận xét Hình 5 - 14:** PARSeq hội tụ nhanh nhất: val accuracy đạt khoảng 86% và CER khoảng 3–4% sau khoảng 15–20 epoch. Train loss tiếp tục giảm nhẹ trong khi val loss gần như đi ngang, dấu hiệu overfit nhẹ; checkpoint tốt nhất là epoch 51 theo validation.
+
+## 5.7. Thảo luận
 
 **Ảnh hưởng của pretrained.** Với phát hiện, pretrained COCO chỉ cải thiện 0,4 điểm mAP@0,5 nhưng cải thiện 2,1 điểm mAP@0,5:0,95, 2,7 điểm precision và 1,4 điểm recall so với YOLOv8n scratch. Baseline đã đạt 0,903 mAP@0,5 nên dư địa của pretrained trên chỉ số dễ này không lớn; lợi ích rõ hơn ở chất lượng hộp. Với nhận dạng, transfer learning tạo khoảng cách lớn: VietOCR hơn baseline 37,3 điểm và PARSeq hơn baseline 55,2 điểm accuracy; CER giảm từ 21,09% xuống 11,00% và 3,13%. Đây là kết quả phù hợp với kỳ vọng: bài toán chuỗi ký tự khó hơn và mô hình nhỏ huấn luyện từ đầu bị giới hạn bởi dữ liệu.
 
