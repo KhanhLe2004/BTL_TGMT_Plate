@@ -51,7 +51,7 @@ def compare(file: UploadFile = File(...)) -> dict:
                     # Detect 1 lần cho cả detector, tái dùng box cho mọi OCR.
                     result = run_pipeline(
                         image, det, ocr, boxes=boxes, detect_ms=detect_ms,
-                        vehicle_context=True,
+                        vehicle_context=True, quality_gate=True,
                     )
                     annotated = annotate_result(result)
                     combinations.append(

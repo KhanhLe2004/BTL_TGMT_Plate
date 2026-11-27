@@ -80,6 +80,8 @@ Giao diện tại http://localhost:5173 gồm Test, So sánh và Lịch sử.
 
 Demo bật thêm bộ phân xử **ngữ cảnh xe** (YOLOv8n COCO) cho biển 8 ký tự 4/4 nhập nhằng giữa ô tô cũ và xe máy cũ. Thành phần này chỉ dùng cho demo, không nằm trong 6 mô hình so sánh và không dùng trong benchmark.
 
+Demo cũng bật **bộ lọc chất lượng crop**: biển bị cắt/nửa biển chỉ giữ ảnh crop, bỏ OCR và để `plate_text` rỗng. Bộ lọc này chỉ dùng cho demo, không dùng trong đánh giá/benchmark. Checkpoint `checkpoints/ocr/crop_quality.pth` chỉ lưu cục bộ (không push GitHub); nếu thiếu, bước lọc được bỏ qua.
+
 ## Kết quả test (27/11/2026)
 
 Huấn luyện 6 mô hình tuần tự trong khoảng **9 giờ 15 phút** trên RTX 3060 Laptop 6 GB.

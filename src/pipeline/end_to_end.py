@@ -13,6 +13,8 @@ from src.detection.base import BaseDetector, Box
 from src.ocr.base import BaseOCR, OcrResult
 from src.ocr.plate_color import PlateColorInfo, classify_plate_color
 from src.ocr.postprocess import (
+    PLATE_TYPE_UNKNOWN,
+    PlateInfo,
     normalize_raw,
     parse_plate,
     repair_plate_text,
@@ -33,8 +35,8 @@ class PlatePrediction:
     detect_confidence: float = 1.0
     crop: np.ndarray | None = None  # ảnh crop (BGR), phục vụ visualize
     plate_color: PlateColorInfo = field(default_factory=PlateColorInfo)  # màu nền biển
-    vehicle_type: str | None = None  # trường dự phòng, không dùng trong pipeline 6 mô hình
-    ocr_skipped: bool = False       # trường dự phòng, không dùng trong pipeline 6 mô hình
+    vehicle_type: str | None = None  # bộ phân xử phụ demo (không dùng trong pipeline 6 mô hình)
+    ocr_skipped: bool = False       # biển bị cắt/nửa biển: demo giữ crop nhưng bỏ OCR
     ocr_orientation: int = 0        # 0/90/180/270 do orientation TTA chọn
     ocr_deskew_angle: float = 0.0   # góc deskew đã áp dụng
 
@@ -97,6 +99,7 @@ def run_pipeline(
     boxes: list[Box] | None = None,
     detect_ms: float = 0.0,
     vehicle_context: bool = False,
+    quality_gate: bool = False,
 ) -> PipelineResult:
     """Chạy toàn bộ pipeline trên 1 ảnh BGR.
 
@@ -107,6 +110,9 @@ def run_pipeline(
         det_conf_thresh: ngưỡng confidence cho detector
         boxes: box có sẵn (dùng cho compare để detect 1 lần, OCR nhiều model)
         detect_ms: thời gian detect đã đo (nếu boxes có sẵn)
+        vehicle_context: bật bộ phân xử phụ ô tô/xe máy cho demo
+        quality_gate: bật lọc crop bị cắt/nửa biển cho demo. Khi bật, crop xấu
+            vẫn được giữ và trả về nhưng bỏ OCR, `plate.formatted` để rỗng.
 
     Returns:
         PipelineResult chứa danh sách PlatePrediction.
@@ -134,6 +140,36 @@ def run_pipeline(
         crop = crop_plate(image, box)
         if crop is None or crop.size == 0:
             continue
+
+        # Demo quality gate: biển bị cắt/nửa biển thì giữ crop nhưng bỏ OCR.
+        # Chỉ bật ở API demo; eval/benchmark giữ pipeline 6 mô hình.
+        if quality_gate:
+            from src.ocr.quality import is_bad_crop
+
+            tq = time.perf_counter()
+            skip_ocr = is_bad_crop(crop)
+            ocr_ms += (time.perf_counter() - tq) * 1000.0
+            if skip_ocr:
+                result.plates.append(
+                    PlatePrediction(
+                        box=box,
+                        raw_text="",
+                        plate=PlateInfo(
+                            raw="",
+                            cleaned="",
+                            formatted="",
+                            plate_type=PLATE_TYPE_UNKNOWN,
+                            is_valid=False,
+                            note="biển bị cắt/không đủ — bỏ OCR",
+                        ),
+                        ocr_confidence=0.0,
+                        detect_confidence=box.confidence,
+                        crop=crop,
+                        plate_color=classify_plate_color(crop),
+                        ocr_skipped=True,
+                    )
+                )
+                continue
 
         # Orientation-aware: deskew + 4 hướng (tắt bằng OCR_ORIENTATION=0)
         # Hình dạng biển: cùng helper với dataset/eval (một nguồn duy nhất)

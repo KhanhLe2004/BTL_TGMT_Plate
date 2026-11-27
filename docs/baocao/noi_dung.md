@@ -411,13 +411,15 @@ Cả ba detector dùng 2 workers để nạp và tăng cường dữ liệu song
 
 ## 4.4. Pipeline end-to-end
 
-Hình 4 - 1 mô tả luồng xử lý: ảnh → detector → lọc box → crop → OCR → ghép/sửa ký tự → chuẩn hóa định dạng. Pipeline dùng chung cho demo, đánh giá và đo tốc độ.
+Hình 4 - 1 mô tả luồng xử lý: ảnh → detector → lọc box → crop → OCR → ghép/sửa ký tự → chuẩn hóa định dạng. Pipeline 6 mô hình dùng chung cho đánh giá và đo tốc độ; demo bật thêm bộ lọc chất lượng crop và bộ phân xử ngữ cảnh xe.
 
 ::figure hinh/f41_pipeline.png | Hình 4 - 1. Sơ đồ pipeline của hệ thống 6 mô hình | 11
 
 Một số chi tiết: hộp trùng lặp (IoU > 0,5) bị loại, hộp nhỏ bị bỏ; crop được đệm 2% kích thước hộp. OCR chạy hướng 0° trước; nếu kết quả hợp lệ và confidence ≥ 0,88 thì dừng, ngược lại thử các hướng còn lại. Các tham số chính ở Bảng 4 - 4.
 
 Trong demo API, với biển 8 ký tự 4/4 nhập nhằng giữa ô tô cũ và xe máy cũ, hệ thống bật thêm bộ phân xử phụ dùng YOLOv8n COCO để xác định ô tô/xe máy quanh biển. Thành phần này chỉ dùng cho demo, không thuộc 6 mô hình so sánh và không dùng trong đánh giá/benchmark.
+
+Demo cũng bật bộ lọc chất lượng crop: nếu crop giống biển bị cắt/nửa biển, hệ thống giữ nguyên hộp và ảnh crop nhưng bỏ qua OCR, để trường biển số rỗng. Bộ lọc này chỉ dùng cho demo, không dùng trong đánh giá/benchmark.
 
 ::table Bảng 4 - 4. Tham số pipeline
 | Tham số | Giá trị | Ý nghĩa |
@@ -427,6 +429,7 @@ Trong demo API, với biển 8 ký tự 4/4 nhập nhằng giữa ô tô cũ và
 | Đệm crop | 2% | mở rộng mỗi cạnh |
 | OCR_ORIENTATION | bật | deskew và thử 0°/90°/180°/270° |
 | OCR_FAST_CONF | 0,88 | ngưỡng dừng sớm ở hướng 0° |
+| OCR_QUALITY_THRESHOLD | 0,9 | ngưỡng lọc crop bị cắt/nửa biển (chỉ demo) |
 
 ## 4.5. Môi trường thực nghiệm
 
@@ -549,6 +552,7 @@ Từ kết quả, chúng em rút ra bốn nhận xét: (i) transfer learning c�
 - Chưa đánh giá end-to-end trên toàn bộ tập kiểm tra.
 - Hệ thống hoạt động theo tập đóng, chưa có cơ chế từ chối ảnh không chứa biển số.
 - Với biển 8 ký tự 4/4 nhập nhằng, nếu tắt bộ phân xử phụ (ngữ cảnh xe), hai detector có thể cho hai loại biển khác nhau; demo bật bộ phân xử này, còn đánh giá 6 mô hình thì không.
+- Với biển bị cắt/nửa biển, demo chỉ giữ crop và bỏ OCR (trường biển số rỗng), không khôi phục ký tự; bộ lọc chất lượng crop chỉ bật trong demo.
 - Tốc độ chưa được tối ưu bằng ONNX/TensorRT; benchmark chỉ trên 10 ảnh.
 
 ## 6.3. Hướng phát triển

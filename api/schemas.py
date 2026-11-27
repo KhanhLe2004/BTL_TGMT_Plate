@@ -18,7 +18,10 @@ class PlateResult(BaseModel):
     plate_color_label: str = Field(default="", description="nhãn tiếng Việt của màu biển")
     plate_color_note: str = Field(default="", description="ghi chú (vd: biển trắng bị ố vàng)")
     vehicle_type: str | None = Field(default=None, description="trường dự phòng cho API")
-    ocr_skipped: bool = Field(default=False, description="trường dự phòng cho API")
+    ocr_skipped: bool = Field(
+        default=False,
+        description="biển bị cắt/nửa biển: giữ crop nhưng bỏ OCR, plate_text để rỗng",
+    )
     ocr_orientation: int = Field(default=0, description="0/90/180/270 orientation TTA chọn")
     ocr_deskew_angle: float = Field(default=0.0, description="góc deskew đã áp dụng")
     note: str = Field(default="", description="ghi chú biển số (sửa OCR, nhập nhằng...)")
