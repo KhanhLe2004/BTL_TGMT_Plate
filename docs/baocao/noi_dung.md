@@ -334,8 +334,21 @@ Tăng cường dữ liệu tạo thêm biến thể ảnh: xoay, co giãn, méo 
 
 ## 2.4. Kỹ thuật bổ trợ trong pipeline
 
-- **Chỉnh nghiêng và thử hướng:** ước lượng góc nhỏ bằng hồ sơ chiếu; chỉ xoay khi góc từ 1° và điểm hồ sơ chiếu tăng ít nhất 2%. Khi kết quả hướng 0° chưa đủ tin cậy, thử thêm 90°, 180° và 270°.
-- **Hậu xử lý định dạng:** biểu thức chính quy theo các mẫu ở Bảng 1 - 2, sửa các ký tự không có trên biển dân sự (O→0, Q→0, I→1, J→1, W→V) và ghép biển hai dòng.
+Ngoài phần chỉnh nghiêng/TTA và hậu xử lý định dạng, pipeline còn dùng các kỹ thuật sau:
+
+- **Lọc hộp và chuẩn bị crop:** khử hộp trùng bằng IoU > 0,5 (giữ hộp có confidence cao hơn), bỏ hộp nhỏ hơn 4×4 px, cắt crop và đệm 2% mỗi cạnh để không mất mép biển.
+- **Đo hình dạng biển:** tìm vùng sáng lớn nhất bằng Otsu + contour, đo tỉ lệ w/h của vùng biển (fallback về tỉ lệ crop nếu vùng sáng không đủ rõ), rồi phân thành `wide`, `car2row`, `carA`, `motoMid` hoặc `tall`. Train, đánh giá và suy luận dùng chung một hàm đo.
+- **Tách/ghép biển hai dòng:** dùng hồ sơ chiếu ngang để tìm khe trắng hoặc valley gần tâm; tách dòng trên/dưới rồi ghép ngang thành một dòng. VietOCR thử cả ảnh gốc và ảnh tách dòng rồi chọn theo confidence (max-confidence hoặc shape + margin); CRNN và PARSeq dùng biến thể một dòng theo hình dạng.
+- **Đếm ký tự từng dòng:** đếm connected component sau khi chuẩn hóa chiều cao, chỉ dùng khi điểm tách dòng đủ chắc. Hint này giúp phân biệt ô tô 3/5 với xe máy 4/4 và hỗ trợ bước sửa mâu thuẫn hình dạng.
+- **Chỉnh nghiêng và thử hướng:** ước lượng góc nhỏ bằng hồ sơ chiếu; chỉ xoay khi góc từ 1° và điểm hồ sơ chiếu tăng ít nhất 2%. Chạy hướng 0° trước; nếu confidence ≥ 0,88 và chuỗi hợp lệ thì dừng, ngược lại thử thêm 90°, 180° và 270°. Kết quả được chọn theo confidence, tính hợp lệ định dạng và độ dài chuỗi.
+- **Sửa lỗi ký tự theo confidence:** nếu chuỗi không khớp định dạng, thử xóa ký tự thừa hoặc 2 ký tự nhiễu, thay các cặp dễ nhầm (6↔9, 0↔O/Q/D, 1↔I/L/7, 8↔B, 5↔S, 2↔Z…), rồi sửa mã tỉnh; dừng khi chuỗi hợp lệ, tối đa 60 phép thử.
+- **Sửa mâu thuẫn hình dạng:** nếu biển rộng/`car2row`/`carA` nhưng text lại là xe máy 9 ký tự và có ký tự confidence < 0,7, thử xóa ký tự không phải mã tỉnh để đưa về định dạng ô tô.
+- **Hậu xử lý định dạng:** biểu thức chính quy theo các mẫu ở Bảng 1 - 2, sửa các ký tự không có trên biển dân sự (O→0, Q→0, I→1, J→1, W→V), kiểm tra mã tỉnh, chèn dấu phân cách và ghép biển hai dòng. Các nhánh 8 ký tự 3/5 so với 4/4 và 7 ký tự 3/4 so với 2/5 được xử lý riêng.
+- **Phân loại màu biển:** dùng HSV và độ bão hoà để phân biệt biển trắng/vàng/xanh/đỏ, có ghi chú cho biển trắng bị ố vàng. Màu biển dùng cho hiển thị và gợi ý ngữ cảnh xe, không dùng trong metric OCR.
+- **Bộ lọc chất lượng crop (chỉ demo):** MobileNetV3-Small phát hiện crop bị cắt/nửa biển; nếu xấu, giữ nguyên crop nhưng bỏ OCR và để `plate_text` rỗng. Bộ lọc này không dùng trong đánh giá/benchmark 6 mô hình.
+- **Ngữ cảnh xe (chỉ demo):** YOLOv8n COCO phân xử ô tô/xe máy cho biển 8 ký tự nhập nhằng; không dùng trong đánh giá/benchmark 6 mô hình.
+
+Về triển khai, API dùng model manager LRU để giới hạn VRAM, và trang So sánh chỉ chạy detector một lần cho mỗi detector rồi tái dùng box cho cả 3 OCR.
 
 ## 2.5. Lý do lựa chọn phương pháp
 
