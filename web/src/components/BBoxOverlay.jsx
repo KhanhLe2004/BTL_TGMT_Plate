@@ -65,6 +65,18 @@ export function PlateColorBadge({ color, label }) {
   );
 }
 
+/* Ghi chú kỹ thuật không hiển thị trên giao diện demo. */
+const HIDDEN_PLATE_NOTES = new Set(["xe máy 4 số cũ (ngữ cảnh phương tiện)"]);
+
+function visiblePlateNote(note) {
+  if (!note) return "";
+  return note
+    .split(";")
+    .map((part) => part.trim())
+    .filter((part) => part && !HIDDEN_PLATE_NOTES.has(part))
+    .join("; ");
+}
+
 /** Card kết quả từng biển số đã đọc. */
 export function PlateResultList({ plates }) {
   if (!plates?.length) {
@@ -72,7 +84,9 @@ export function PlateResultList({ plates }) {
   }
   return (
     <div className="space-y-2">
-      {plates.map((p, i) => (
+      {plates.map((p, i) => {
+        const note = visiblePlateNote(p.note);
+        return (
         <div key={i} className="rounded-lg border border-dark-500 bg-dark-700 p-3">
           <div className="flex items-start gap-3">
             {/* Ảnh CROP biển số */}
@@ -101,8 +115,8 @@ export function PlateResultList({ plates }) {
                   )}
                 </div>
               </div>
-              {p.note && (
-                <p className="mt-0.5 text-[11px] italic text-primary-400/80">🔧 {p.note}</p>
+              {note && (
+                <p className="mt-0.5 text-[11px] italic text-primary-400/80">🔧 {note}</p>
               )}
               <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-slate-400 sm:grid-cols-4">
                 <div>OCR thô: <b className="text-slate-200">{p.raw_text || "—"}</b></div>
@@ -127,7 +141,8 @@ export function PlateResultList({ plates }) {
             </div>
           </div>
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
