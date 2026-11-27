@@ -157,7 +157,7 @@ Hai hộp được coi là khớp khi IoU = |A ∩ B| / |A ∪ B| đạt ngưỡ
 
 YOLOv8n scratch dùng kiến trúc YOLOv8n nguyên bản nhưng khởi tạo ngẫu nhiên. Mô hình gồm backbone CSPDarknet, neck PAN-FPN và head decoupled anchor-free. Backbone dùng các khối **C2f** để tăng luồng gradient; các lớp Conv stride 2 tạo các mức đặc trưng P1–P5. Khối **SPPF** ở P5 gộp thông tin đa tỉ lệ. Neck PAN-FPN gồm nhánh top-down tạo **FPN P4** trung gian rồi **Neck P3**, sau đó nhánh bottom-up tạo **Neck P4** và **Neck P5**. Head dự đoán trực tiếp hộp và lớp tại ba mức Neck P3/P4/P5, dùng DFL với `reg_max = 16`, không dùng anchor. Với input 640, mô hình có **3,16 triệu tham số** và khoảng **8,7 GFLOPs**.
 
-::figure hinh/f21_yolov8n_arch.png | Hình 2 - 1. Kiến trúc YOLOv8n dùng cho cả scratch và COCO: backbone CSPDarknet P1–P5, neck PAN-FPN với FPN P4 trung gian và các đầu ra Neck P3/P4/P5, head decoupled anchor-free. Số dưới mỗi khối là kích thước tensor; sau decode, đầu ra là 5×8400 cho 1 lớp biển số. | 15.5
+::figure hinh/f21_yolov8n_arch.png | Hình 2 - 1. Kiến trúc tổng quan YOLOv8n dùng cho cả scratch và COCO; head nhận Neck P3/P4/P5 và decode ra 5×8400 | 15.5
 
 ::table Bảng 2 - 1. Luồng tensor đầy đủ của YOLOv8n scratch (input 640)
 | Stage | Module | Kích thước đầu vào | Kích thước ra |
@@ -207,7 +207,7 @@ Sau decode, lớp `Detect` của YOLOv8n COCO cũng trả **5×8400** cho 1 lớ
 
 YOLOv11s COCO thay khối C2f bằng **C3k2** và bổ sung **C2PSA** sau SPPF. C3k2 chia nhánh nhiều hơn để tăng dung lượng đặc trưng; C2PSA áp dụng attention theo vị trí/kênh, giúp mô hình tập trung vào vùng biển. Backbone rộng hơn (hệ số width 0,50), neck vẫn là PAN-FPN và head vẫn là decoupled anchor-free. Với input 640, mô hình có **9,43 triệu tham số** và khoảng **21,4 GFLOPs**, khởi tạo từ COCO và đóng vai trò transfer 2. Kiến trúc tổng quan ở Hình 2 - 2.
 
-::figure hinh/f22_yolov11s_arch.png | Hình 2 - 2. Kiến trúc YOLOv11s: backbone dùng C3k2, SPPF và C2PSA; neck PAN-FPN và head decoupled anchor-free. Số dưới mỗi khối là kích thước tensor; đầu ra sau decode là 5×8400 cho 1 lớp biển số. | 15.5
+::figure hinh/f22_yolov11s_arch.png | Hình 2 - 2. Kiến trúc tổng quan YOLOv11s với C3k2, SPPF, C2PSA và decode 5×8400 | 15.5
 
 ::table Bảng 2 - 3. Luồng tensor đầy đủ của YOLOv11s COCO (input 640)
 | Stage | Module | Kích thước đầu vào | Kích thước ra |
@@ -253,7 +253,7 @@ Biển số là chuỗi có độ dài thay đổi, nên nhận dạng là bài 
 
 CRNN baseline nhận ảnh xám **1×32×128**, đi qua CNN tự build để tạo chuỗi đặc trưng theo chiều rộng, sau đó BiLSTM hai chiều học ngữ cảnh và CTC giải mã thành chuỗi ký tự. CNN giảm chiều cao về 1 và giữ 32 vị trí theo chiều rộng; mỗi vị trí có 512 đặc trưng. Tầng fully connected cho 33 đầu ra (32 ký tự + blank), huấn luyện bằng CTC với `blank = 0`. Mô hình có **10,03 triệu tham số** và không dùng pretrained. Kiến trúc tổng quan ở Hình 2 - 3.
 
-::figure hinh/f23_crnn_arch.png | Hình 2 - 3. Kiến trúc CRNN baseline: ảnh xám 1×32×128 đi qua CNN tự build, tạo 32 vị trí ×512 đặc trưng, rồi qua BiLSTM hai chiều, lớp FC 33 lớp và CTC. Số dưới mỗi khối là kích thước tensor. | 15.5
+::figure hinh/f23_crnn_arch.png | Hình 2 - 3. Kiến trúc CRNN baseline: CNN → BiLSTM → CTC | 15.5
 
 ::table Bảng 2 - 5. Luồng tensor của CRNN baseline
 | Tầng | Cấu hình | Kích thước đầu vào | Kích thước ra |
@@ -274,7 +274,7 @@ Logits trước CTC của một mẫu có shape **32×33** (32 vị trí thời 
 
 VietOCR dùng backbone **VGG19-BN** gồm 5 khối tích chập (số lớp 2–2–4–4–4), mỗi khối có BN, ReLU và AvgPool, sau đó là lớp 1×1 giảm 512→256 và duỗi thành chuỗi 64 token. Chuỗi này đi qua Transformer encoder–decoder: **6 lớp encoder và 6 lớp decoder**, `d_model = 256`, 8 đầu attention, FFN 2048. Đầu ra là phân phối trên vocab 36 token (32 ký tự biển số và 4 token đặc biệt), huấn luyện bằng cross-entropy. Mô hình có **37,5 triệu tham số**, khởi tạo từ pretrained tiếng Việt. Kiến trúc tổng quan ở Hình 2 - 4.
 
-::figure hinh/f24_vietocr_arch.png | Hình 2 - 4. Kiến trúc VietOCR: VGG19-BN gồm 5 khối tích chập (2-2-4-4-4) dùng AvgPool, lớp 1×1 giảm 512→256, 64 token ×256 đi qua Transformer encoder–decoder 6+6 lớp, 8 head, FFN 2048; đầu ra là logits seq×36. Số dưới mỗi khối là kích thước tensor. | 15.5
+::figure hinh/f24_vietocr_arch.png | Hình 2 - 4. Kiến trúc VietOCR: VGG19-BN → Transformer encoder–decoder | 15.5
 
 ::table Bảng 2 - 6. Luồng tensor của VietOCR
 | Tầng | Cấu hình | Kích thước đầu vào | Kích thước ra |
@@ -296,7 +296,7 @@ Decoder trả chuỗi ẩn `seq×256`; lớp Linear + softmax cho logits `seq×3
 
 PARSeq dùng **ViT encoder** với patch 4×8 (128 token cho ảnh 32×128), embedding 384 chiều, 12 block và 6 head attention; MLP trong block có 1536 chiều. Bộ giải mã là **1 lớp Transformer với 12 head**, cross-attention với encoder, sinh ký tự theo cơ chế tự hồi quy và huấn luyện với nhiều hoán vị thứ tự ký tự. Đầu ra là 33 lớp (32 ký tự + token kết thúc), text embedding 35 token; khi suy luận dùng `refine_iters = 1`, độ dài nhãn tối đa 25. Mô hình có **23,8 triệu tham số**, khởi tạo từ pretrained scene text. Kiến trúc tổng quan ở Hình 2 - 5.
 
-::figure hinh/f25_parseq_arch.png | Hình 2 - 5. Kiến trúc PARSeq: ảnh 3×32×128 được chia thành patch 4×8, tạo 128 token ×384; ViT encoder 12 block, 6 head; decoder 1 lớp, 12 head; head 384→33. Text embedding có 35 token; khi suy luận dùng refine 1 và độ dài tối đa 25. | 15.5
+::figure hinh/f25_parseq_arch.png | Hình 2 - 5. Kiến trúc PARSeq: ViT encoder → decoder tự hồi quy | 15.5
 
 ::table Bảng 2 - 7. Luồng tensor của PARSeq
 | Tầng | Cấu hình | Kích thước đầu vào | Kích thước ra |
@@ -378,9 +378,9 @@ Nhãn phát hiện được gán bằng LabelImg theo định dạng YOLO với 
 
 Hình 3 - 1 cho thấy phần lớn ảnh phát hiện có một hoặc hai biển số; trong tập kiểm tra, 70,8% ảnh có một biển và 18,2% có hai biển. Hình 3 - 2 cho thấy nhãn nhận dạng tập trung ở 8 và 9 ký tự (khoảng 94%); biển 6–7 ký tự chiếm khoảng 5% và biển 10 ký tự (xe máy điện) khoảng 1%.
 
-::figure hinh/f32_so_bien_tren_anh.png | Hình 3 - 1. Tỷ lệ ảnh theo số biển số trên mỗi ảnh ở ba tập phát hiện (train n=3.216, validation n=401, test n=401). Trục hoành là số biển số trong ảnh; trục tung là tỷ lệ phần trăm ảnh. | 13
+::figure hinh/f32_so_bien_tren_anh.png | Hình 3 - 1. Tỷ lệ ảnh theo số biển số trên mỗi ảnh ở ba tập phát hiện | 13
 
-::figure hinh/f33_do_dai_nhan.png | Hình 3 - 2. Phân bố độ dài nhãn văn bản ở ba tập nhận dạng (train 4.195, validation 524, test 525 crop). Trục hoành là số ký tự của nhãn; trục tung là tỷ lệ phần trăm mẫu. | 13
+::figure hinh/f33_do_dai_nhan.png | Hình 3 - 2. Phân bố độ dài nhãn văn bản ở ba tập nhận dạng | 13
 
 ## 3.4. Chia tập và kiểm soát rò rỉ dữ liệu
 
@@ -404,7 +404,7 @@ Bộ tăng cường cho nhận dạng gồm đệm viền, co giãn, dịch, xoa
 
 Mức tăng cường được chọn khác nhau có chủ đích. Với phát hiện, YOLOv8n scratch và YOLOv8n COCO dùng cùng recipe mặc định để cô lập ảnh hưởng của pretrained; YOLOv11s dùng recipe mạnh hơn (mosaic 0,8; mixup 0,15; xoay ±10°; scale 0,5; HSV) vì mô hình lớn hơn và fine-tune với learning rate thấp. Với OCR, CRNN và VietOCR dùng mức `light`, PARSeq dùng `normal`: CRNN ưu tiên hội tụ ổn định trên dữ liệu nhỏ, VietOCR chỉ fine-tune 36 epoch từ pretrained nên tránh làm lệch đặc trưng đã học, còn ViT của PARSeq có sức chứa lớn hơn và huấn luyện bằng hoán vị nên chịu được biến đổi mạnh hơn. Vì mỗi mô hình dùng một recipe riêng, kết quả phản ánh **kiến trúc + recipe huấn luyện**, không phải ablation kiến trúc thuần; muốn tách riêng ảnh hưởng kiến trúc cần chạy lại với cùng một mức tăng cường.
 
-::figure hinh/f31_vidu_crop.png | Hình 3 - 3. Tám crop biển số mẫu trong tập huấn luyện (seed 42) kèm nhãn tương ứng, minh họa sự đa dạng về góc chụp, ánh sáng, màu biển và bố cục một hoặc hai dòng. | 14
+::figure hinh/f31_vidu_crop.png | Hình 3 - 3. Ví dụ crop biển số trong tập huấn luyện và nhãn tương ứng (seed 42) | 14
 
 # 4. CHIẾN LƯỢC VÀ TRIỂN KHAI 6 MÔ HÌNH
 
@@ -454,7 +454,7 @@ Cả ba detector dùng 2 workers để nạp và tăng cường dữ liệu song
 
 Hình 4 - 1 mô tả luồng xử lý: ảnh → detector → lọc box → crop → OCR → ghép/sửa ký tự → chuẩn hóa định dạng. Pipeline 6 mô hình dùng chung cho đánh giá và đo tốc độ; demo bật thêm bộ lọc chất lượng crop và bộ phân xử ngữ cảnh xe.
 
-::figure hinh/f41_pipeline.png | Hình 4 - 1. Sơ đồ pipeline 8 bước của hệ thống 6 mô hình: ảnh đầu vào, phát hiện biển số, lọc và khử trùng hộp, crop, nhận dạng ký tự, ghép/sửa chuỗi, chuẩn hóa định dạng và trả kết quả. Bước phát hiện và nhận dạng được tô vàng; đầu ra tô xanh. | 11
+::figure hinh/f41_pipeline.png | Hình 4 - 1. Sơ đồ pipeline của hệ thống 6 mô hình | 11
 
 Một số chi tiết: hộp trùng lặp (IoU > 0,5) bị loại, hộp nhỏ bị bỏ; crop được đệm 2% kích thước hộp. OCR chạy hướng 0° trước; nếu kết quả hợp lệ và confidence ≥ 0,88 thì dừng, ngược lại thử các hướng còn lại. Các tham số chính ở Bảng 4 - 4.
 
@@ -487,7 +487,7 @@ Demo cũng bật bộ lọc chất lượng crop: nếu crop giống biển bị
 
 Backend FastAPI cung cấp `/api/models`, `/api/predict`, `/api/batch`, `/api/compare`, `/api/history`. Frontend React gồm trang Test (chọn detector/OCR, xem hộp, chuỗi, confidence, thời gian), So sánh (3×3 tổ hợp) và Lịch sử (xem lại, xuất CSV). Hình 4 - 2 là kết quả chạy thử với YOLOv11s và PARSeq.
 
-::figure hinh/f42_demo.jpg | Hình 4 - 2. Kết quả chạy thử demo với YOLOv11s và PARSeq: hộp phát hiện, ảnh crop, chuỗi biển đã chuẩn hóa, loại biển và confidence tương ứng. | 11
+::figure hinh/f42_demo.jpg | Hình 4 - 2. Kết quả chạy thử demo với YOLOv11s và PARSeq | 11
 
 # 5. THỰC NGHIỆM VÀ KẾT QUẢ
 
@@ -503,9 +503,9 @@ Kết quả dưới đây được đo trên tập kiểm tra sau khi huấn luy
 
 Hình 5 - 1 là đường cong mAP@0,5 và box loss trên validation trong quá trình huấn luyện; Hình 5 - 2 là Precision–Recall của ba detector sau huấn luyện.
 
-::figure hinh/f51_detection_curves.png | Hình 5 - 1. Đường cong huấn luyện của ba detector trong 40 epoch: panel trái là mAP@0,5 trên validation, panel phải là box loss. Trục hoành là epoch; ba đường tương ứng YOLOv8n scratch, YOLOv8n COCO và YOLOv11s COCO. | 13
+::figure hinh/f51_detection_curves.png | Hình 5 - 1. Đường cong huấn luyện của ba mô hình phát hiện | 13
 
-::figure hinh/f52_detection_pr.png | Hình 5 - 2. Đường cong Precision–Recall trên validation của ba detector (Ultralytics); mỗi panel là một mô hình, đường xanh là lớp license_plate và chú thích ghi AP tại IoU 0,5. | 13
+::figure hinh/f52_detection_pr.png | Hình 5 - 2. Đường cong Precision–Recall trên validation của ba mô hình phát hiện (Ultralytics) | 13
 
 ::table Bảng 5 - 1. Kết quả phát hiện trên tập kiểm tra (401 ảnh, 591 biển)
 | Mô hình | mAP@0,5 | mAP@0,75 | mAP@0,5:0,95 | Precision | Recall | TP | FP | FN | ms/ảnh |
@@ -514,7 +514,7 @@ Hình 5 - 1 là đường cong mAP@0,5 và box loss trên validation trong quá 
 | YOLOv8n COCO | 0,906 | 0,889 | 0,716 | 0,906 | 0,944 | 558 | 58 | 33 | 40,1 |
 | YOLOv11s COCO | 0,907 | 0,800 | 0,654 | 0,889 | 0,961 | 568 | 71 | 23 | 53,7 |
 
-::figure hinh/f53_detection_bars.png | Hình 5 - 3. So sánh mAP@0,5, mAP@0,75, mAP@0,5:0,95, Precision và Recall trên tập kiểm tra; mỗi nhóm cột là một chỉ số, ba màu là ba detector, giá trị ghi trên đỉnh cột. | 13
+::figure hinh/f53_detection_bars.png | Hình 5 - 3. So sánh các chỉ số phát hiện trên tập kiểm tra | 13
 
 **Nhận xét:** Ba detector đều vượt mAP@0,5 = 0,90. YOLOv8n COCO hơn bản scratch 0,4 điểm mAP@0,5 nhưng hơn 2,1 điểm mAP@0,5:0,95; precision tăng 2,7 điểm, recall tăng 1,4 điểm, số FP giảm từ 76 xuống 58 và FN từ 41 xuống 33. Như vậy pretrained COCO cải thiện chủ yếu chất lượng hộp (localization) hơn là khả năng phát hiện thô. YOLOv11s có mAP@0,5 cao nhất (0,907) và recall cao nhất (0,961; bỏ sót 23/591), nhưng mAP@0,75 và mAP@0,5:0,95 thấp hơn YOLOv8n COCO (0,800 và 0,654 so với 0,889 và 0,716), nghĩa là hộp kém khít hơn. Không mô hình nào thắng mọi chỉ số: YOLOv8n COCO cân bằng nhất về localization và precision, còn YOLOv11s phù hợp khi ưu tiên recall. Điểm test thấp hơn validation (ví dụ YOLOv11s 0,9617 xuống 0,9069 mAP@0,5) do khác cách tính giữa Ultralytics và hàm đánh giá VOC 11 điểm, cùng khác biệt điều kiện test.
 
@@ -522,7 +522,9 @@ Hình 5 - 1 là đường cong mAP@0,5 và box loss trên validation trong quá 
 
 Hình 5 - 4 là đường cong accuracy và CER trên validation trong quá trình huấn luyện; Bảng 5 - 2 và Hình 5 - 5 là kết quả sau huấn luyện.
 
-::figure hinh/f54_ocr_curves.png | Hình 5 - 4. Đường cong huấn luyện của ba mô hình OCR: panel trái là accuracy trên validation, panel phải là CER. CRNN chạy 120 epoch; VietOCR và PARSeq chạy 60 epoch; trục hoành là epoch. | 13
+::figure hinh/f54_ocr_curves.png | Hình 5 - 4. Đường cong huấn luyện của ba mô hình nhận dạng (VietOCR/PARSeq 60 epoch) | 13
+
+**Nhận xét Hình 5 - 4:** Hai mô hình transfer hội tụ nhanh và ổn định: PARSeq đạt khoảng 86% accuracy và 3% CER trên validation, VietOCR đạt khoảng 60% và 11%; CRNN huấn luyện từ đầu chỉ đạt khoảng 27% accuracy, CER còn trên 20%. Khoảng cách này cho thấy pretrained và kiến trúc lớn tạo lợi thế rõ rệt cho bài toán chuỗi ký tự; đường cong VietOCR có dao động nhẹ nhưng xu hướng chung vẫn tăng.
 
 ::table Bảng 5 - 2. Kết quả nhận dạng trên tập kiểm tra (525 crop)
 | Mô hình | Accuracy | CER | Accuracy sau hậu xử lý | CER sau hậu xử lý |
@@ -533,25 +535,25 @@ Hình 5 - 4 là đường cong accuracy và CER trên validation trong quá trì
 
 Ghi chú: trong quá trình rà soát, 07 nhãn test đã được sửa theo ảnh gốc: `49E77294→30E77294`, `88H128945→88H128949`, `29X01699→29F03899`, `TH6366→TM6366`, `25AE36819→29AE36819`, `35B472730→34B172730`, `36L94741→36L92741`. Các số trong bảng đã tính theo nhãn đúng.
 
-::figure hinh/f55_ocr_bars.png | Hình 5 - 5. So sánh accuracy và CER trên tập kiểm tra của ba mô hình OCR sau 60 epoch; cột trái là accuracy, cột phải là CER, giá trị ghi trên đỉnh cột. | 13
+::figure hinh/f55_ocr_bars.png | Hình 5 - 5. So sánh accuracy và CER của ba mô hình nhận dạng sau 60 epoch | 13
 
-**Nhận xét:** PARSeq cao nhất, hơn CRNN baseline 55,2 điểm accuracy và giảm CER từ 21,09% xuống 3,13%; VietOCR hơn baseline 37,3 điểm. Cả hai mô hình transfer đều dùng pretrained, nhưng PARSeq vượt VietOCR 17,9 điểm nhờ kiến trúc ViT/Transformer hoán vị và nguồn pretrained scene text phù hợp hơn. Hậu xử lý hiện làm giảm accuracy của cả ba (CRNN −1,3; VietOCR −1,1; PARSeq −1,1 điểm) và không bù được số mẫu bị làm sai (riêng PARSeq không sửa được mẫu sai nào), nên kết quả chính nên lấy trước hậu xử lý; các luật sửa hình dạng/định dạng cần được rà soát trước khi dùng trong pipeline. Do cách chia nhóm, 521/525 crop test là chuỗi chưa xuất hiện trong train/val; 4 mẫu trùng chuỗi với train/val, nên đây vẫn là đánh giá gần như không rò rỉ.
+**Nhận xét Hình 5 - 5:** PARSeq cao nhất, hơn CRNN baseline 55,2 điểm accuracy và giảm CER từ 21,09% xuống 3,13%; VietOCR hơn baseline 37,3 điểm. Cả hai mô hình transfer đều dùng pretrained, nhưng PARSeq vượt VietOCR 17,9 điểm nhờ kiến trúc ViT/Transformer hoán vị và nguồn pretrained scene text phù hợp hơn. Hậu xử lý hiện làm giảm accuracy của cả ba (CRNN −1,3; VietOCR −1,1; PARSeq −1,1 điểm) và không bù được số mẫu bị làm sai (riêng PARSeq không sửa được mẫu sai nào), nên kết quả chính nên lấy trước hậu xử lý; các luật sửa hình dạng/định dạng cần được rà soát trước khi dùng trong pipeline. Do cách chia nhóm, 521/525 crop test là chuỗi chưa xuất hiện trong train/val; 4 mẫu trùng chuỗi với train/val, nên đây vẫn là đánh giá gần như không rò rỉ.
 
 ## 5.4. Phân tích lỗi của PARSeq
 
 Hình 5 - 6 thống kê độ chính xác theo bố cục biển; Hình 5 - 7 minh họa các mẫu đúng có confidence thấp và mẫu sai có confidence cao.
 
-::figure hinh/f56_parseq_layout.png | Hình 5 - 6. Độ chính xác của PARSeq 60 epoch theo năm bố cục biển: một dòng, ô tô hai dòng, xe máy cũ, dạng cao và dải nhập nhằng. Mỗi cột ghi tỷ lệ đúng và số mẫu đúng trên tổng số mẫu của bố cục đó. | 13
+::figure hinh/f56_parseq_layout.png | Hình 5 - 6. Độ chính xác của PARSeq 60 epoch theo bố cục biển | 13
 
-::figure hinh/f57_parseq_examples.png | Hình 5 - 7. Ví dụ dự đoán của PARSeq 60 epoch: hàng trên là bốn mẫu đúng có confidence thấp, hàng dưới là bốn mẫu sai có confidence cao. Mỗi ảnh ghi GT, chuỗi dự đoán và confidence. | 13
+::figure hinh/f57_parseq_examples.png | Hình 5 - 7. Ví dụ dự đoán đúng/sai của PARSeq 60 epoch | 13
 
-**Phân tích:** Trên 525 crop, PARSeq đọc đúng 454 mẫu (86,48%) và sai 71. Hậu xử lý còn 448 mẫu đúng (85,33%): làm mất 6 mẫu đúng và không sửa được mẫu sai nào.
+**Nhận xét Hình 5 - 6 và Hình 5 - 7:** Trên 525 crop, PARSeq đọc đúng 454 mẫu (86,48%) và sai 71. Hậu xử lý còn 448 mẫu đúng (85,33%): làm mất 6 mẫu đúng và không sửa được mẫu sai nào.
 
 Theo bố cục biển: biển một dòng đạt 160/167 (95,8%); ô tô hai dòng 52/65 (80,0%); xe máy cũ 64/77 (83,1%); dạng cao 50/66 (75,8%); dải nhập nhằng giữa ô tô hai dòng và xe máy cũ 128/150 (85,3%). Hai nhóm thấp nhất là dạng cao và ô tô hai dòng, nơi hình dạng biển và việc tách dòng dễ sai.
 
-Theo hướng ảnh: 510 mẫu ở 0°, 3 mẫu 90°, 7 mẫu 180° và 5 mẫu 270°. Độ tin cậy trung bình của mẫu đúng là 0,986, của mẫu sai là 0,895; tuy vậy nhiều lỗi vẫn có confidence gần 1,0 nên ngưỡng confidence chỉ phát hiện được một phần.
+Theo hướng ảnh: 509 mẫu ở 0°, 3 mẫu 90°, 8 mẫu 180° và 5 mẫu 270°. Độ tin cậy trung bình của mẫu đúng là 0,994, của mẫu sai là 0,923; tuy vậy nhiều lỗi vẫn có confidence gần 1,0 nên ngưỡng confidence chỉ phát hiện được một phần. Hình 5 - 7 cho thấy rõ điều này: các mẫu đúng trong hình có confidence 0,87–0,92, còn các mẫu sai đều 0,99–1,00.
 
-Trong 87 lỗi, 75 lỗi thay thế ký tự với cùng độ dài và 12 lỗi làm lệch độ dài. Các cặp nhầm nhiều nhất là 9→8 (7), 8→9 (6), 5→6 (6), 3→2 (5), 5→9 (5), U→D (4), 6→8 (4), 8→0 và 0→8 (4 mỗi cặp). Phần lớn là các cặp chữ số có hình dạng gần nhau.
+Trong 71 lỗi, 66 lỗi thay thế ký tự với cùng độ dài và 5 lỗi làm lệch độ dài. Các cặp nhầm nhiều nhất là 8→9 (9), 9→8 (5), 3→2 (4), 6→0 (4), 5→6 (4), 0→8 (4), 9→6 (3), 8→0 (3), M→N (3), 0→N (3), N→0 (3), 3→0 (3). Phần lớn là các cặp chữ số có hình dạng gần nhau.
 
 Hậu xử lý làm sai 6 mẫu đã đúng, chủ yếu ở nhóm 9 ký tự có hình dạng hai dòng hoặc dải nhập nhằng. Ví dụ, 89E141591 thành 89E-415.91 và 29B224445 thành 29B-244.45. Nguyên nhân là bước sửa mâu thuẫn hình dạng xóa một ký tự để đưa chuỗi về định dạng ô tô; bước này cần được tắt hoặc chỉ áp dụng khi ký tự bị xóa có confidence rất thấp.
 
@@ -566,9 +568,9 @@ Bảng 5 - 3 và Hình 5 - 8 là thời gian trung bình của 9 tổ hợp dete
 | YOLOv8n COCO | 144,7 | 1.443,2 | 322,0 |
 | YOLOv11s COCO | 161,0 | 2.040,8 | 411,2 |
 
-::figure hinh/f58_benchmark.png | Hình 5 - 8. Thời gian xử lý trung bình của 9 tổ hợp detector × OCR trên 10 ảnh kiểm tra; trục hoành là ms/ảnh, mỗi thanh là một tổ hợp và thời gian trung bình ghi bên phải. | 13
+::figure hinh/f58_benchmark.png | Hình 5 - 8. Thời gian xử lý trung bình của 9 tổ hợp | 13
 
-CRNN nhanh nhất, VietOCR chậm nhất, PARSeq ở mức trung bình. Tổ hợp nhanh nhất là YOLOv8n scratch + CRNN (142,1 ms) nhưng CRNN chỉ đạt 31,24%. Trong các tổ hợp có độ chính xác cao, YOLOv8n COCO + PARSeq mất 322,0 ms và YOLOv11s + PARSeq mất 411,2 ms. Nếu ưu tiên recall, chọn YOLOv11s + PARSeq; nếu ưu tiên localization và tốc độ, chọn YOLOv8n COCO + PARSeq. VietOCR chậm 1,4–2,0 giây/ảnh vì phải thử cả bố cục một dòng và hai dòng. Các số đo trên 10 ảnh, sau warm-up, chưa tối ưu ONNX/TensorRT, nên chỉ dùng để so sánh tương đối.
+**Nhận xét Hình 5 - 8:** CRNN nhanh nhất, VietOCR chậm nhất, PARSeq ở mức trung bình. Tổ hợp nhanh nhất là YOLOv8n scratch + CRNN (142,1 ms) nhưng CRNN chỉ đạt 31,24%. Trong các tổ hợp có độ chính xác cao, YOLOv8n COCO + PARSeq mất 322,0 ms và YOLOv11s + PARSeq mất 411,2 ms. Nếu ưu tiên recall, chọn YOLOv11s + PARSeq; nếu ưu tiên localization và tốc độ, chọn YOLOv8n COCO + PARSeq. VietOCR chậm 1,4–2,0 giây/ảnh vì phải thử cả bố cục một dòng và hai dòng. Các số đo trên 10 ảnh, sau warm-up, chưa tối ưu ONNX/TensorRT, nên chỉ dùng để so sánh tương đối.
 
 ## 5.6. Thảo luận
 
