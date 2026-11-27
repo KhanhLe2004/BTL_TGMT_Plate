@@ -31,6 +31,7 @@ scikit-image
 # ---------- Visualization / analysis ----------
 matplotlib
 tensorboard>=2.16
+python-pptx>=1.0  # tao slide thuyet trinh (docs/baocao/make_slides.py)
 
 # ---------- Backend FastAPI ----------
 fastapi
