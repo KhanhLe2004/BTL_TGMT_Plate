@@ -600,7 +600,19 @@ Các hình 5 - 9 đến 5 - 14 vẽ đường cong huấn luyện của từng m
 
 **Nhận xét Hình 5 - 14:** PARSeq hội tụ nhanh nhất: val accuracy đạt khoảng 86% và CER khoảng 3–4% sau khoảng 15–20 epoch. Train loss tiếp tục giảm nhẹ trong khi val loss gần như đi ngang, dấu hiệu overfit nhẹ; checkpoint tốt nhất là epoch 51 theo validation.
 
-## 5.7. Thảo luận
+## 5.7. Ma trận nhầm lẫn ký tự
+
+Ma trận nhầm lẫn ký tự được dựng từ 66/71 mẫu PARSeq đọc sai nhưng có cùng độ dài với nhãn; 5 mẫu lệch độ dài được phân tích riêng vì cần căn chuỗi. Mỗi ô là số lần một ký tự đích bị thay bằng ký tự dự đoán tại cùng vị trí; đường chéo đúng đã bỏ. Tổng cộng có 119 lỗi thay thế; ma trận chỉ hiển thị các ký tự có liên quan đến ít nhất một lỗi.
+
+::figure hinh/f65_char_confusion_parseq.png | Hình 5 - 15. Ma trận nhầm lẫn ký tự của PARSeq 60 epoch (66 mẫu sai cùng độ dài) | 13
+
+**Nhận xét Hình 5 - 15:** Lỗi tập trung ở chữ số: 87/119 lỗi thay thế (73,1%) là chữ số → chữ số, 16 lỗi chữ → chữ (13,4%), 9 lỗi chữ số → chữ và 7 lỗi chữ → chữ số. Cặp 8→9 nhiều nhất (9 lần), tiếp theo là 9→8 và 0→8 (5 lần mỗi cặp); tính cả hai chiều, 8↔9 có 14 lỗi (11,8% tổng số lỗi thay thế) và 8 là ký tự đích sai nhiều nhất (19/318 lần xuất hiện, 6,0%). Các nhóm còn lại là 0↔8 (7 lỗi), 5↔6 (5), 6↔0 (5), 3→2 (4), 3→0 (3), đều là các cặp chữ số có nét cong hoặc nét khép kín gần nhau. Với chữ cái, M→N là 3 lần (14,3% số lần xuất hiện của M), N→0 và 0→N mỗi cặp 3 lần (N→0 chiếm 15,0% số lần N), T→Y 2 lần (18,2% số lần T). Các tỉ lệ của chữ cái dựa trên ít mẫu (T: 11, N: 20, M: 21, Y: 5) nên chỉ nên đọc như dấu hiệu định tính, không phải ước lượng chắc chắn.
+
+Năm mẫu lệch độ dài cho thấy thêm một dạng lỗi khác: 4 mẫu dự đoán dài hơn nhãn một ký tự (29A29441→29A204442, 15A44909→15A448909, 20M28513→20M285131, 29022N5→29A82285) và 1 mẫu ngắn hơn (17MĐ210931→30K445604, ảnh bị xoay 180°). Trường hợp xoay 180° sai hoàn toàn, còn các trường hợp còn lại vừa thêm ký tự vừa có thể thay thế ký tự. Vì vậy ma trận thay thế chưa phản ánh hết lỗi: ngoài nhầm ký tự, mô hình còn sai việc tách/ghép chuỗi và xử lý hướng biển.
+
+**Hàm ý:** Cần ưu tiên dữ liệu và hard-negative cho các cặp 8/9, 0/8, 5/6, 3/2; thêm ràng buộc định dạng/lexicon và kiểm tra hướng biển trước khi đọc. Ngưỡng confidence không đủ để lọc các lỗi này vì, như mục 5.4, mẫu sai vẫn có confidence trung bình 0,923 và nhiều mẫu gần 1,00.
+
+## 5.8. Thảo luận
 
 **Ảnh hưởng của pretrained.** Với phát hiện, pretrained COCO chỉ cải thiện 0,4 điểm mAP@0,5 nhưng cải thiện 2,1 điểm mAP@0,5:0,95, 2,7 điểm precision và 1,4 điểm recall so với YOLOv8n scratch. Baseline đã đạt 0,903 mAP@0,5 nên dư địa của pretrained trên chỉ số dễ này không lớn; lợi ích rõ hơn ở chất lượng hộp. Với nhận dạng, transfer learning tạo khoảng cách lớn: VietOCR hơn baseline 37,3 điểm và PARSeq hơn baseline 55,2 điểm accuracy; CER giảm từ 21,09% xuống 11,00% và 3,13%. Đây là kết quả phù hợp với kỳ vọng: bài toán chuỗi ký tự khó hơn và mô hình nhỏ huấn luyện từ đầu bị giới hạn bởi dữ liệu.
 
