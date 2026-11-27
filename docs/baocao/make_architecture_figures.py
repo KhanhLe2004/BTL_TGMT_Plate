@@ -229,7 +229,7 @@ def fig_crnn():
     group(ax, 4.0, 6.05, 19.55, 2.35, "CNN tự build  ·  MaxPool giảm chiều cao")
 
     xs2 = [14.0, 18.0, 22.0]
-    box(ax, xs2[0], y2, w, h, "Sequence\n32 vị trí", "32×512", C_GREEN)
+    box(ax, xs2[0], y2, w, h, "Sequence\n+ BatchNorm1d", "32×512", C_GREEN)
     box(ax, xs2[1], y2, w, h, "BiLSTM 2 lớp\nhidden 256×2", "32×512", C_GREEN)
     box(ax, xs2[2], y2, w, h, "FC + CTC\n33 lớp", "chuỗi ≤32", C_RED)
 
@@ -260,15 +260,15 @@ def fig_vietocr():
     box(ax, xs[5], y, w, h, "VGG block 5\n4×Conv 512", "512×2×32", C_TEAL)
     box(ax, xs[6], y, w, h, "1×1 Conv\n512→256", "64×256", C_GREEN)
     box(ax, xs[7], y, w, h, "Encoder ×6\n8 head", "64×256", C_ORANGE)
-    box(ax, xs[8], y, w, h, "Decoder ×6\n+ Linear", "chuỗi ký tự", C_PURPLE)
+    box(ax, xs[8], y, w, h, "Decoder ×6\n+ Linear", "seq×256 → 36", C_PURPLE)
 
     for a, b in zip(xs, xs[1:]):
         arrow(ax, a + w / 2, y, b - w / 2, y)
 
-    group(ax, 2.85, 4.85, 13.9, 2.9, "VGG19-BN backbone  ·  BN + ReLU")
+    group(ax, 2.85, 4.85, 13.9, 2.9, "VGG19-BN backbone  ·  BN + ReLU + AvgPool")
     group(ax, 19.55, 4.85, 7.0, 2.9, "Transformer  ·  d=256, FFN 2048")
 
-    ax.text(25.8, 3.2, "37,8 M tham số  ·  pretrained tiếng Việt",
+    ax.text(25.8, 3.2, "37,5 M tham số  ·  pretrained tiếng Việt",
             ha="right", va="center", fontsize=7.2, color="#333333",
             fontweight="semibold")
     save(fig, "f24_vietocr_arch.png")
@@ -285,7 +285,8 @@ def fig_parseq():
     box(ax, xs[2], y1, w, h, "ViT encoder\n12 block", "128×384", C_TEAL)
     box(ax, xs[3], y1, w, h, "Decoder ×1\n12 head", "seq×384", C_ORANGE)
     box(ax, xs[4], y1, w, h, "Head\nLinear 384→33", "33 lớp", C_RED)
-    box(ax, xs[5], y1, w, h, "Output\nrefine 1", "chuỗi ký tự", C_GREEN)
+    box(ax, xs[5], y1, w, h, "Output\nrefine 1, max 25", "chuỗi ký tự", C_GREEN,
+        title_size=6.4)
 
     for a, b in zip(xs, xs[1:]):
         arrow(ax, a + w / 2, y1, b - w / 2, y1)

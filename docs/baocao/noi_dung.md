@@ -268,9 +268,11 @@ CRNN baseline nhận ảnh xám **1×32×128**, đi qua CNN tự build để t�
 | BiLSTM | 2 lớp, hidden 256 mỗi chiều | 32×512 | 32×512 |
 | FC + CTC | Linear 512→33; CTC blank=0 | 32×512 | chuỗi ≤32 ký tự |
 
+Logits trước CTC của một mẫu có shape **32×33** (32 vị trí thời gian × 33 lớp); CTC giải mã thành chuỗi ≤32 ký tự.
+
 ### 2.2.2. Kiến trúc VietOCR
 
-VietOCR dùng backbone **VGG19-BN** gồm 5 khối tích chập (số lớp 2–2–4–4–4), mỗi khối có BN và ReLU, sau đó là lớp 1×1 giảm 512→256 và duỗi thành chuỗi 64 token. Chuỗi này đi qua Transformer encoder–decoder: **6 lớp encoder và 6 lớp decoder**, `d_model = 256`, 8 đầu attention, FFN 2048. Đầu ra là phân phối trên vocab 36 token (32 ký tự biển số và 4 token đặc biệt), huấn luyện bằng cross-entropy. Mô hình có **37,8 triệu tham số**, khởi tạo từ pretrained tiếng Việt. Kiến trúc tổng quan ở Hình 2 - 4.
+VietOCR dùng backbone **VGG19-BN** gồm 5 khối tích chập (số lớp 2–2–4–4–4), mỗi khối có BN, ReLU và AvgPool, sau đó là lớp 1×1 giảm 512→256 và duỗi thành chuỗi 64 token. Chuỗi này đi qua Transformer encoder–decoder: **6 lớp encoder và 6 lớp decoder**, `d_model = 256`, 8 đầu attention, FFN 2048. Đầu ra là phân phối trên vocab 36 token (32 ký tự biển số và 4 token đặc biệt), huấn luyện bằng cross-entropy. Mô hình có **37,5 triệu tham số**, khởi tạo từ pretrained tiếng Việt. Kiến trúc tổng quan ở Hình 2 - 4.
 
 ::figure hinh/f24_vietocr_arch.png | Hình 2 - 4. Kiến trúc VietOCR: VGG19-BN → Transformer encoder–decoder | 15.5
 
@@ -278,15 +280,17 @@ VietOCR dùng backbone **VGG19-BN** gồm 5 khối tích chập (số lớp 2–
 | Tầng | Cấu hình | Kích thước đầu vào | Kích thước ra |
 |---|---|---|---|
 | Input | ảnh RGB | 3×32×128 | 3×32×128 |
-| VGG block 1 | 2×Conv 3×3 (64) + BN + ReLU + MaxPool 2×2 | 3×32×128 | 64×16×64 |
-| VGG block 2 | 2×Conv 3×3 (128) + BN + ReLU + MaxPool 2×2 | 64×16×64 | 128×8×32 |
-| VGG block 3 | 4×Conv 3×3 (256) + BN + ReLU + MaxPool (2,1) | 128×8×32 | 256×4×32 |
-| VGG block 4 | 4×Conv 3×3 (512) + BN + ReLU + MaxPool (2,1) | 256×4×32 | 512×2×32 |
-| VGG block 5 | 4×Conv 3×3 (512) + BN + ReLU + MaxPool (1,1) | 512×2×32 | 512×2×32 |
+| VGG block 1 | 2×Conv 3×3 (64) + BN + ReLU + AvgPool 2×2 | 3×32×128 | 64×16×64 |
+| VGG block 2 | 2×Conv 3×3 (128) + BN + ReLU + AvgPool 2×2 | 64×16×64 | 128×8×32 |
+| VGG block 3 | 4×Conv 3×3 (256) + BN + ReLU + AvgPool (2,1) | 128×8×32 | 256×4×32 |
+| VGG block 4 | 4×Conv 3×3 (512) + BN + ReLU + AvgPool (2,1) | 256×4×32 | 512×2×32 |
+| VGG block 5 | 4×Conv 3×3 (512) + BN + ReLU + AvgPool (1,1) | 512×2×32 | 512×2×32 |
 | 1×1 conv + flatten | 512→256; duỗi 2×32 | 512×2×32 | 64×256 |
 | Transformer encoder | 6 lớp, d=256, 8 head, FFN 2048 | 64×256 | 64×256 |
 | Transformer decoder | 6 lớp, d=256, 8 head, cross-attention | 64×256 (encoder); seq×256 (target) | seq×256 |
 | Output | Linear + softmax, vocab 36 | seq×256 | chuỗi ký tự |
+
+Decoder trả chuỗi ẩn `seq×256`; lớp Linear + softmax cho logits `seq×36`, sau đó giải mã thành chuỗi ký tự.
 
 ### 2.2.3. Kiến trúc PARSeq
 
@@ -305,6 +309,8 @@ PARSeq dùng **ViT encoder** với patch 4×8 (128 token cho ảnh 32×128), emb
 | Text embedding | 35 token ×384 | 35 token | 35×384 |
 | Decode | tự hồi quy + hoán vị, refine 1, max length 25 | 33 lớp | chuỗi ký tự |
 
+Với ảnh 32×128, logits của head có shape **26×33** (25 vị trí + token kết thúc); decoder tự hồi quy trả chuỗi ký tự.
+
 ### 2.2.4. So sánh kiến trúc nhận dạng
 
 ::table Bảng 2 - 8. So sánh ba kiến trúc nhận dạng
@@ -314,7 +320,7 @@ PARSeq dùng **ViT encoder** với patch 4×8 (128 token cho ảnh 32×128), emb
 | Mô hình chuỗi | BiLSTM + CTC | Transformer encoder–decoder | Transformer decoder + hoán vị |
 | Đầu vào | 1×32×128 | 3×32×128 | 3×32×128 |
 | Pretrained | không | tiếng Việt | scene text |
-| Tham số | 10,03M | 37,8M | 23,8M |
+| Tham số | 10,03M | 37,5M | 23,8M |
 | Giải mã | greedy | attention | tự hồi quy |
 | Vai trò | baseline | transfer 1 | transfer 2 |
 
@@ -393,7 +399,7 @@ Bộ tăng cường cho nhận dạng gồm đệm viền, co giãn, dịch, xoa
 | Vai trò | Phát hiện biển số | Nhận dạng ký tự |
 |---|---|---|
 | Baseline from-scratch | YOLOv8n scratch (3,16M) | CRNN baseline, CNN tự build (10,03M) |
-| Transfer 1 | YOLOv8n COCO (3,14M) | VietOCR, pretrained tiếng Việt (37,8M) |
+| Transfer 1 | YOLOv8n COCO (3,14M) | VietOCR, pretrained tiếng Việt (37,5M) |
 | Transfer 2 | YOLOv11s COCO (9,43M) | PARSeq, pretrained scene text (23,8M) |
 
 Với phát hiện, YOLOv8n scratch và YOLOv8n COCO dùng cùng kiến trúc, cùng dữ liệu và cùng lịch huấn luyện, chỉ khác khởi tạo; nhờ đó đo được ảnh hưởng của pretrained. YOLOv11s COCO là mô hình lớn hơn, đại diện cho hướng tăng năng lực. Với nhận dạng, CRNN baseline là mô hình nhỏ huấn luyện từ đầu; VietOCR và PARSeq là hai mô hình lớn hơn có pretrained. Việc huấn luyện VietOCR/PARSeq từ đầu không nằm trong phạm vi do kích thước mô hình và lượng dữ liệu.
@@ -421,7 +427,7 @@ Cả ba detector dùng 2 workers để nạp và tăng cường dữ liệu song
 |---|---|---|---|
 | Kiến trúc | CNN tự build, BiLSTM, CTC | VGG19-BN, Transformer encoder–decoder | ViT encoder, Transformer decoder |
 | Khởi tạo | random | pretrained tiếng Việt | pretrained scene text |
-| Số tham số | 10,03M | 37,8M | 23,8M |
+| Số tham số | 10,03M | 37,5M | 23,8M |
 | Đầu vào | 32×128, grayscale | 32×128, RGB | 32×128, RGB |
 | Mất mát | CTC | cross-entropy | cross-entropy |
 | Giải mã | greedy | chọn bố cục theo confidence | tự hồi quy |
