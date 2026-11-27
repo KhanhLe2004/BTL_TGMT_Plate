@@ -402,6 +402,8 @@ Thư mục ảnh vật lý chưa được cập nhật theo lần chia nhóm; vi
 
 Bộ tăng cường cho nhận dạng gồm đệm viền, co giãn, dịch, xoay, phối cảnh, thu nhỏ–phóng to, đổi sáng/tương phản/gamma/HSV, mờ, nhiễu, nén JPEG và xóa vùng. Không dùng lật ảnh vì làm đổi thứ tự ký tự. Hình 3 - 3 minh họa crop huấn luyện.
 
+Mức tăng cường được chọn khác nhau có chủ đích. Với phát hiện, YOLOv8n scratch và YOLOv8n COCO dùng cùng recipe mặc định để cô lập ảnh hưởng của pretrained; YOLOv11s dùng recipe mạnh hơn (mosaic 0,8; mixup 0,15; xoay ±10°; scale 0,5; HSV) vì mô hình lớn hơn và fine-tune với learning rate thấp. Với OCR, CRNN và VietOCR dùng mức `light`, PARSeq dùng `normal`: CRNN ưu tiên hội tụ ổn định trên dữ liệu nhỏ, VietOCR chỉ fine-tune 36 epoch từ pretrained nên tránh làm lệch đặc trưng đã học, còn ViT của PARSeq có sức chứa lớn hơn và huấn luyện bằng hoán vị nên chịu được biến đổi mạnh hơn. Vì mỗi mô hình dùng một recipe riêng, kết quả phản ánh **kiến trúc + recipe huấn luyện**, không phải ablation kiến trúc thuần; muốn tách riêng ảnh hưởng kiến trúc cần chạy lại với cùng một mức tăng cường.
+
 ::figure hinh/f31_vidu_crop.png | Hình 3 - 3. Ví dụ crop biển số trong tập huấn luyện và nhãn tương ứng (seed 42) | 14
 
 # 4. CHIẾN LƯỢC VÀ TRIỂN KHAI 6 MÔ HÌNH
@@ -594,6 +596,7 @@ Từ kết quả, chúng em rút ra bốn nhận xét: (i) transfer learning c�
 - Hệ thống hoạt động theo tập đóng, chưa có cơ chế từ chối ảnh không chứa biển số.
 - Với biển 8 ký tự 4/4 nhập nhằng, nếu tắt bộ phân xử phụ (ngữ cảnh xe), hai detector có thể cho hai loại biển khác nhau; demo bật bộ phân xử này, còn đánh giá 6 mô hình thì không.
 - Với biển bị cắt/nửa biển, demo chỉ giữ crop và bỏ OCR (trường biển số rỗng), không khôi phục ký tự; bộ lọc chất lượng crop chỉ bật trong demo.
+- Các mô hình dùng mức tăng cường khác nhau (YOLOv11s mạnh hơn YOLOv8n; PARSeq normal so với CRNN/VietOCR light), nên kết quả là so sánh recipe thực tế, chưa phải ablation kiến trúc thuần.
 - Tốc độ chưa được tối ưu bằng ONNX/TensorRT; benchmark chỉ trên 10 ảnh.
 
 ## 6.3. Hướng phát triển
