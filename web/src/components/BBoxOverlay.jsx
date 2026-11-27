@@ -101,9 +101,6 @@ export function PlateResultList({ plates }) {
                   )}
                 </div>
               </div>
-              {p.plate_color_note && (
-                <p className="mt-1 text-[11px] italic text-amber-400/90">ℹ️ {p.plate_color_note}</p>
-              )}
               {p.note && (
                 <p className="mt-0.5 text-[11px] italic text-primary-400/80">🔧 {p.note}</p>
               )}
