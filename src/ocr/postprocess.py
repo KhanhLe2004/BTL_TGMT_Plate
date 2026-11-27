@@ -321,14 +321,11 @@ def parse_plate(
         )
         if vehicle_type == "car":
             info.plate_type = PLATE_TYPE_CAR
-            # 4/4: ô tô cũ 2 ký tự series + 4 số (99H1-5541).
-            # 3/5: ô tô 1 chữ + 5 số (99H-155.41).
-            if row_chars is not None and row_chars[0] >= 4 and row_chars[1] >= 4:
-                info.formatted = f"{m[1]}{m[2]}{m[3][0]}-{m[3][1:]}"
-                info.note = "ô tô 4 số cũ (2 ký tự series, ngữ cảnh phương tiện)"
-            else:
-                info.formatted = f"{m[1]}{m[2]}-{_format_tail(m[3])}"
-                info.note = "ô tô 2 dòng (ngữ cảnh phương tiện)"
+            # Dạng 8 ký tự 1 chữ + 5 số của ô tô luôn là 3/5 (99H-155.41).
+            # Trường hợp 2 ký tự series đặc biệt + 4 số đã được xử lý ở
+            # _RE_MOTO_50CC trước nhánh này.
+            info.formatted = f"{m[1]}{m[2]}-{_format_tail(m[3])}"
+            info.note = "ô tô 2 dòng (ngữ cảnh phương tiện)"
         elif vehicle_type == "moto":
             info.plate_type = PLATE_TYPE_MOTO
             info.formatted = f"{m[1]}-{m[2]}{m[3][0]}-{m[3][1:]}"

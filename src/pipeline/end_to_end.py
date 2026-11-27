@@ -13,6 +13,7 @@ from src.detection.base import BaseDetector, Box
 from src.ocr.base import BaseOCR, OcrResult
 from src.ocr.plate_color import PlateColorInfo, classify_plate_color
 from src.ocr.postprocess import (
+    normalize_raw,
     parse_plate,
     repair_plate_text,
     repair_shape_conflict,
@@ -95,6 +96,7 @@ def run_pipeline(
     det_conf_thresh: float = 0.25,
     boxes: list[Box] | None = None,
     detect_ms: float = 0.0,
+    vehicle_context: bool = False,
 ) -> PipelineResult:
     """Chạy toàn bộ pipeline trên 1 ảnh BGR.
 
@@ -160,10 +162,26 @@ def run_pipeline(
         repaired_text, repair_note = repair_plate_text(ocr_result.text, ocr_result.char_confidences)
         color_info = classify_plate_color(crop)
 
+        # Bộ phân xử phụ cho biển 8 ký tự nhập nhằng ô tô cũ / xe máy cũ.
+        # Chỉ bật trong demo API; eval/benchmark giữ pipeline 6 mô hình.
+        vehicle_type = None
+        if vehicle_context:
+            from src.pipeline.vehicle_context import infer_vehicle_type
+
+            cleaned = normalize_raw(repaired_text)
+            clear_car = (
+                row_chars is not None
+                and row_chars[0] <= 3
+                and row_chars[1] >= 5
+            )
+            if len(cleaned) == 8 and shape_used != "wide" and not clear_car:
+                vehicle_type = infer_vehicle_type(image, box, color_info.color)
+
         plate = parse_plate(
             repaired_text,
             plate_shape=shape_used,
             row_chars=row_chars,
+            vehicle_type=vehicle_type,
         )
 
         # Sửa mâu thuẫn hình dạng (biển rộng nhưng đọc thành xe máy 5 số...)
@@ -175,6 +193,7 @@ def run_pipeline(
                 conflict_text,
                 plate_shape=shape_used,
                 row_chars=row_chars,
+                vehicle_type=vehicle_type,
             )
             repaired_text = conflict_text
             repair_note = "; ".join(n for n in (repair_note, conflict_note) if n)
@@ -191,6 +210,7 @@ def run_pipeline(
                 detect_confidence=box.confidence,
                 crop=crop,
                 plate_color=color_info,
+                vehicle_type=vehicle_type,
                 ocr_orientation=ocr_result.orientation_deg,
                 ocr_deskew_angle=ocr_result.deskew_angle,
             )

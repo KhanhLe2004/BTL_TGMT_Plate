@@ -50,7 +50,8 @@ def compare(file: UploadFile = File(...)) -> dict:
                     ocr = model_manager.get_ocr(oname)
                     # Detect 1 lần cho cả detector, tái dùng box cho mọi OCR.
                     result = run_pipeline(
-                        image, det, ocr, boxes=boxes, detect_ms=detect_ms
+                        image, det, ocr, boxes=boxes, detect_ms=detect_ms,
+                        vehicle_context=True,
                     )
                     annotated = annotate_result(result)
                     combinations.append(

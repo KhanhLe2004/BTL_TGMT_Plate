@@ -78,6 +78,8 @@ npm run dev
 
 Giao diện tại http://localhost:5173 gồm Test, So sánh và Lịch sử.
 
+Demo bật thêm bộ phân xử **ngữ cảnh xe** (YOLOv8n COCO) cho biển 8 ký tự 4/4 nhập nhằng giữa ô tô cũ và xe máy cũ. Thành phần này chỉ dùng cho demo, không nằm trong 6 mô hình so sánh và không dùng trong benchmark.
+
 ## Kết quả test (27/11/2026)
 
 Huấn luyện 6 mô hình tuần tự trong khoảng **9 giờ 15 phút** trên RTX 3060 Laptop 6 GB.

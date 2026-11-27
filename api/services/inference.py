@@ -47,7 +47,7 @@ def predict_image(image: np.ndarray, detector_name: str, ocr_name: str) -> tuple
     with model_manager.inference_lock:
         detector = model_manager.get_detector(detector_name)
         ocr = model_manager.get_ocr(ocr_name)
-        result = run_pipeline(image, detector, ocr)
+        result = run_pipeline(image, detector, ocr, vehicle_context=True)
     annotated = annotate_result(result)
 
     request_id = uuid.uuid4().hex[:12]
