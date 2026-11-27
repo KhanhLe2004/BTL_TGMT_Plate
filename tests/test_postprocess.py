@@ -207,21 +207,28 @@ def test_moto_5so():
 def test_moto_new_2letters_2023():
     info = pp.parse_plate("29AA12345")
     assert info.plate_type == pp.PLATE_TYPE_MOTO
-    assert info.formatted == "29AA-123.45"
+    assert info.formatted == "29-AA-123.45"
     assert "2023" in info.note
+
+
+def test_moto_new_2letters_35ab():
+    # Biển thực tế 35-AB 204.61: phải giữ dấu gạch giữa mã tỉnh và sê-ri.
+    info = pp.parse_plate("35AB20461")
+    assert info.plate_type == pp.PLATE_TYPE_MOTO
+    assert info.formatted == "35-AB-204.61"
 
 
 def test_moto_2letters_vs_car():
     # BD không thuộc sê-ri ô tô đặc biệt → xe máy mới
     info = pp.parse_plate("29BD10548")
     assert info.plate_type == pp.PLATE_TYPE_MOTO
-    assert info.formatted == "29BD-105.48"
+    assert info.formatted == "29-BD-105.48"
 
 
 def test_moto_50cc():
     info = pp.parse_plate("29AA1234")
     assert info.plate_type == pp.PLATE_TYPE_MOTO
-    assert info.formatted == "29AA-1234"
+    assert info.formatted == "29-AA-1234"
     assert "50cc" in info.note
 
 
@@ -260,7 +267,13 @@ def test_electric_car_not_a_format():
 def test_military():
     info = pp.parse_plate("TM2576")
     assert info.plate_type == pp.PLATE_TYPE_MILITARY
-    assert info.formatted == "TM-2576"
+    assert info.formatted == "TM-25-76"
+
+
+def test_military_5digits():
+    info = pp.parse_plate("TM12345")
+    assert info.plate_type == pp.PLATE_TYPE_MILITARY
+    assert info.formatted == "TM-123-45"
 
 
 def test_diplomatic():

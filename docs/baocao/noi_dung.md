@@ -127,12 +127,12 @@ Biển số Việt Nam được quy định theo Thông tư 24/2023/TT-BCA [1] v
 | Ô tô một dòng | 30A-123.45 | 8 | biển rộng, tỷ lệ rộng/cao lớn |
 | Ô tô sê-ri đặc biệt | 29LD-123.45 | 9 | sê-ri LD, KT, CD, RM, MK, DA, HC, TĐ, LB |
 | Ô tô cũ 4 chữ số | 30A-1234 | 7 | trùng số ký tự với xe máy 3 chữ số cũ |
-| Xe máy đời mới | 29AA-123.45 | 9 | sê-ri hai chữ cái, từ 2023 |
+| Xe máy đời mới | 29-AA-123.45 | 9 | sê-ri hai chữ cái, từ 2023 |
 | Xe máy 5 chữ số | 59-X1-123.45 | 9 | hai dòng, giai đoạn 2010–2023 |
 | Xe máy 4 chữ số cũ | 29-P4-1234 | 8 | hai dòng, trùng số ký tự với ô tô 5 chữ số |
 | Xe máy 3 chữ số cũ | 29-115-P4 | 7 | hai dòng, bố cục 2/5 |
 | Xe máy điện | 29-MĐ1-123.45 | 10 | sê-ri MĐ; sê-ri mới MA, MB, MC |
-| Quân đội | TM-2576 | 6–7 | hai chữ cái và 4–5 chữ số |
+| Quân đội | TM-25-76 | 6–7 | hai chữ cái và 4–5 chữ số, nhóm 2-2 |
 | Ngoại giao | 29-506-NN-15 | 9–10 | sê-ri NG, NN, QT, CV |
 
 Hình dạng biển là tín hiệu quan trọng để phân biệt ô tô và xe máy cũ khi nhiều định dạng có cùng số ký tự. Hệ thống kết hợp số ký tự từng dòng, hình dạng biển và màu nền để chọn định dạng.

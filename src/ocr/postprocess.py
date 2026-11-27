@@ -5,13 +5,13 @@ Quy tắc theo Thông tư 24/2023/TT-BCA + các định dạng cũ vẫn lưu h�
   - Ô tô          : 30A-123.45      (raw 8 kí tự: 2 số + 1 chữ + 5 số)
   - Ô tô 2 chữ sê-ri: 29LD-123.45   (LD, KT, CD, RM, MK, DA...)
   - Ô tô cũ 4 số  : 30A-1234        (7 kí tự — TRÙNG dạng với xe máy cũ 3 số)
-  - Xe máy (2023+): 29AA-123.45     (2 CHỮ CÁI sê-ri, 9 kí tự)
+  - Xe máy (2023+): 29-AA-123.45    (2 CHỮ CÁI sê-ri, 9 kí tự)
   - Xe máy 5 số   : 59-X1-123.45    (2010–2023, 9 kí tự)
   - Xe máy 4 số cũ: 29-P4-1234      (1996–2010, 8 kí tự, biển 2 dòng)
   - Xe máy 3 số cũ: 29-115-P4       (trước 1996, 7 kí tự, biển 2 dòng)
-  - Xe máy <50cc  : 29AA-1234       (8 kí tự: 2 chữ cái + 4 số)
+  - Xe máy <50cc  : 29-AA-1234      (8 kí tự: 2 chữ cái + 4 số)
   - Xe máy điện   : 29-MĐ1-123.45   (10 kí tự — SÊ-RI MĐ CHỈ CHO XE MÁY ĐIỆN)
-  - Quân đội      : TM-2576         (2 chữ cái + 4 số)
+  - Quân đội      : TM-25-76        (2 chữ cái + 4 số, nhóm 2-2)
   - Ngoại giao    : 29-506-NN-15    (NN/NG/QT)
 
 LƯU Ý QUY ĐỊNH:
@@ -107,7 +107,7 @@ class PlateInfo:
 
 # Biển ngoại giao / nước ngoài: 29-506-NN-15 (NG | NN | QT | CV)
 _RE_DIPLOMATIC = re.compile(rf"^(\d{{2}})(\d{{3}})(NG|NN|QT|CV)(\d{{2,3}})$")
-# Biển quân đội: TM-2576 (6 kí tự, bắt đầu bằng 2 chữ cái)
+# Biển quân đội: TM-25-76 (6 kí tự raw, bắt đầu bằng 2 chữ cái)
 _RE_MILITARY = re.compile(rf"^([A-Z]{{2}})(\d{{4,5}})$")
 # Xe máy điện: 29MĐ123456 (10 kí tự) — sê-ri MĐ chỉ cấp cho xe máy điện
 _RE_EMOTO = re.compile(r"^(\d{2})MĐ(\d)(\d{3})(\d{2})$")
@@ -254,7 +254,12 @@ def parse_plate(
     if m:
         info.plate_type = PLATE_TYPE_MILITARY
         tail = m[2]
-        info.formatted = f"{m[1]}-{_format_tail(tail)}"
+        # Biển quân đội in theo nhóm: AB-12-34 (4 số) hoặc AB-123-45 (5 số).
+        if len(tail) == 4:
+            tail = f"{tail[:2]}-{tail[2:]}"
+        elif len(tail) == 5:
+            tail = f"{tail[:3]}-{tail[3:]}"
+        info.formatted = f"{m[1]}-{tail}"
         info.is_valid = True
         return info
 
@@ -276,11 +281,11 @@ def parse_plate(
             info.note = f"sê-ri ô tô đặc biệt ({series})"
         elif series in E_MOTO_SERIES:
             info.plate_type = PLATE_TYPE_EMOTO
-            info.formatted = f"{m[1]}{series}-{tail}"
+            info.formatted = f"{m[1]}-{series}-{tail}"
             info.note = f"xe máy điện (sê-ri mới {series})"
         else:
             info.plate_type = PLATE_TYPE_MOTO
-            info.formatted = f"{m[1]}{series}-{tail}"
+            info.formatted = f"{m[1]}-{series}-{tail}"
             info.note = "xe máy 2 chữ cái (từ 2023)"
         info.is_valid = True
         _check_province(cleaned, info)
@@ -303,7 +308,7 @@ def parse_plate(
             info.note = f"sê-ri ô tô đặc biệt ({m[2]}, đuôi 4 số)"
         else:
             info.plate_type = PLATE_TYPE_MOTO
-            info.formatted = f"{m[1]}{m[2]}-{m[3]}"
+            info.formatted = f"{m[1]}-{m[2]}-{m[3]}"
             info.note = "xe máy <50cc"
         info.is_valid = True
         _check_province(cleaned, info)
@@ -321,11 +326,14 @@ def parse_plate(
         )
         if vehicle_type == "car":
             info.plate_type = PLATE_TYPE_CAR
-            # Dạng 8 ký tự 1 chữ + 5 số của ô tô luôn là 3/5 (99H-155.41).
-            # Trường hợp 2 ký tự series đặc biệt + 4 số đã được xử lý ở
-            # _RE_MOTO_50CC trước nhánh này.
-            info.formatted = f"{m[1]}{m[2]}-{_format_tail(m[3])}"
-            info.note = "ô tô 2 dòng (ngữ cảnh phương tiện)"
+            # 4/4: ô tô cũ 2 ký tự series + 4 số (99H1-5541).
+            # 3/5: ô tô 1 ký tự series + 5 số (30E-660.82).
+            if row_chars is not None and row_chars[0] >= 4 and row_chars[1] >= 4:
+                info.formatted = f"{m[1]}{m[2]}{m[3][0]}-{m[3][1:]}"
+                info.note = "ô tô 4 số cũ (2 ký tự series, ngữ cảnh phương tiện)"
+            else:
+                info.formatted = f"{m[1]}{m[2]}-{_format_tail(m[3])}"
+                info.note = "ô tô 2 dòng (ngữ cảnh phương tiện)"
         elif vehicle_type == "moto":
             info.plate_type = PLATE_TYPE_MOTO
             info.formatted = f"{m[1]}-{m[2]}{m[3][0]}-{m[3][1:]}"

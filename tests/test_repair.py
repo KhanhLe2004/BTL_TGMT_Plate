@@ -35,7 +35,7 @@ def test_province_repair_46():
 def test_ma_series_is_electric_moto():
     info = pp.parse_plate("37MA52477", plate_shape="square")
     assert info.plate_type == pp.PLATE_TYPE_EMOTO
-    assert info.formatted == "37MA-524.77"
+    assert info.formatted == "37-MA-524.77"
 
 
 def test_garbage_not_repaired():
