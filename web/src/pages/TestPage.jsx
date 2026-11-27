@@ -1,28 +1,11 @@
 import { useEffect, useState } from "react";
-import { getModels, getSamples, predict } from "../api.js";
+import { getModels, predict } from "../api.js";
 import ImageUpload from "../components/ImageUpload.jsx";
 import ModelSelector from "../components/ModelSelector.jsx";
 import BBoxOverlay, { PlateResultList } from "../components/BBoxOverlay.jsx";
 
-function SampleGallery({ title, images }) {
-  if (!images?.length) return null;
-  return (
-    <details className="rounded-xl border border-dark-500 bg-dark-700 p-4" open={false}>
-      <summary className="cursor-pointer text-sm font-semibold text-slate-200">{title} ({images.length})</summary>
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        {images.slice(0, 8).map((src) => (
-          <a key={src} href={src} target="_blank" rel="noreferrer">
-            <img src={src} alt={title} className="h-24 w-full rounded object-cover transition hover:opacity-80" />
-          </a>
-        ))}
-      </div>
-    </details>
-  );
-}
-
 export default function TestPage() {
   const [models, setModels] = useState(null);
-  const [samples, setSamples] = useState(null);
   const [file, setFile] = useState(null);
   const [detector, setDetector] = useState("yolov8n");
   const [ocr, setOcr] = useState("crnn");
@@ -41,7 +24,6 @@ export default function TestPage() {
         if (o) setOcr(o.name);
       })
       .catch((e) => setError(e.response?.data?.detail || "Không tải được danh sách model — kiểm tra API."));
-    getSamples().then(setSamples).catch(() => {});
   }, []);
 
   const run = async () => {
@@ -114,19 +96,6 @@ export default function TestPage() {
           )}
         </div>
       </div>
-
-      {/* Ảnh mẫu đánh giá (sau khi train + đánh giá) */}
-      {samples && (
-        <div className="space-y-2">
-          <h3 className="font-semibold">📊 Ảnh mẫu đánh giá (từ results/)</h3>
-          <SampleGallery title="Quy trình xử lý ảnh từng bước (pipeline)" images={samples.pipeline} />
-          <SampleGallery title="Biểu đồ đánh giá Detection" images={samples.evaluation?.detection} />
-          <SampleGallery title="Biểu đồ đánh giá OCR" images={samples.evaluation?.ocr} />
-          <SampleGallery title="Benchmark tốc độ" images={samples.evaluation?.benchmark} />
-          <SampleGallery title="Ảnh nhận diện ĐÚNG (success cases)" images={samples.success_cases} />
-          <SampleGallery title="Ảnh nhận diện SAI (error cases)" images={samples.error_cases} />
-        </div>
-      )}
     </div>
   );
 }

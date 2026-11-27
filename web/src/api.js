@@ -38,11 +38,6 @@ export async function getHistory(limit = 100, filters = {}) {
   return data;
 }
 
-export async function getSamples() {
-  const { data } = await client.get("/api/samples");
-  return data;
-}
-
 export async function deleteHistory(id) {
   const { data } = await client.delete(`/api/history/${id}`);
   return data;
