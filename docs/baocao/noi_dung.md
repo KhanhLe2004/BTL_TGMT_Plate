@@ -358,7 +358,7 @@ Chiến lược được tổ chức giống bài học sâu: một baseline nh�
 
 ## 3.1. Nguồn và quy mô dữ liệu
 
-Dữ liệu là ảnh phương tiện do nhóm thu thập, gồm ảnh chụp (JPG, HEIC) và khung hình từ video. [Bổ sung: địa điểm, thời gian và thiết bị thu thập.] Bộ dữ liệu gồm ảnh toàn cảnh có hộp biển số và crop biển số kèm nhãn văn bản.
+Dữ liệu là ảnh phương tiện do nhóm tự chụp từ camera, chỉ gồm ảnh JPG; không có khung hình từ video và không có ảnh HEIC. Bộ dữ liệu gồm ảnh toàn cảnh có hộp biển số và crop biển số kèm nhãn văn bản. Ảnh được chụp trực tiếp trong điều kiện thực tế, sau đó được gán nhãn và chia thành các tập train/validation/test. [Bổ sung: địa điểm, thời gian và thiết bị thu thập.]
 
 ::table Bảng 3 - 1. Thống kê dữ liệu
 | Bộ dữ liệu | Tập | Số lượng | Ghi chú |
@@ -384,7 +384,7 @@ Hình 3 - 1 cho thấy phần lớn ảnh phát hiện có một hoặc hai bi�
 
 ## 3.4. Chia tập và kiểm soát rò rỉ dữ liệu
 
-Tập nhận dạng được chia theo nhóm 80/10/10: các crop cùng nguồn (ảnh gốc, video, phiên chụp) hoặc cùng chuỗi biển được đưa vào cùng một tập. Kiểm tra trên ba file nhãn cho thấy không có đường dẫn ảnh, chuỗi biển hay mã nguồn nào xuất hiện ở hai tập. Với bộ phát hiện, các khung hình cùng video hoặc phiên chụp được đặt cùng tập.
+Tập nhận dạng được chia theo nhóm 80/10/10: các crop cùng nguồn (cùng ảnh gốc hoặc cùng phiên chụp) hoặc cùng chuỗi biển được đưa vào cùng một tập. Kiểm tra trên ba file nhãn cho thấy không có đường dẫn ảnh, chuỗi biển hay mã nguồn nào xuất hiện ở hai tập. Với bộ phát hiện, các ảnh cùng phiên chụp được đặt cùng tập.
 
 Thư mục ảnh vật lý chưa được cập nhật theo lần chia nhóm; việc chia tập được quyết định bởi các file nhãn.
 
