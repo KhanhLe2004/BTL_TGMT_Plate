@@ -175,7 +175,7 @@ YOLOv8n scratch dùng kiến trúc YOLOv8n nguyên bản nhưng khởi tạo ng�
 | Head P3 | Detect decoupled, DFL | 64×80×80 | 65×80×80 |
 | Head P4 | Detect decoupled, DFL | 128×40×40 | 65×40×40 |
 | Head P5 | Detect decoupled, DFL | 256×20×20 | 65×20×20 |
-| Detect (decode) | Tổng hợp 3 head, decode | 65×80×80; 65×40×40; 65×20×20 | 5×8400 (4 box + 1 lớp) |
+| Detect (decode) | Tổng hợp 3 head, decode | 65×80×80; 65×40×40; 65×20×20 | 5×8400 (4 tọa độ + 1 lớp) |
 
 Đầu ra head có 65 kênh cho mỗi vị trí: 64 kênh phân phối DFL (4 cạnh × 16 bin) và 1 kênh xác suất lớp `license_plate`. Sau decode, lớp `Detect` trả tensor **5×8400** cho 1 lớp biển số: 4 tọa độ hộp + 1 xác suất lớp; 8400 = 6400 + 1600 + 400 (từ P3/P4/P5). Đây là output trước NMS; sau NMS số hộp thay đổi theo ảnh.
 
@@ -199,7 +199,7 @@ YOLOv8n COCO dùng **cùng kiến trúc và luồng tensor** với YOLOv8n scrat
 | Head P3 | Detect decoupled, DFL | 64×80×80 | 65×80×80 |
 | Head P4 | Detect decoupled, DFL | 128×40×40 | 65×40×40 |
 | Head P5 | Detect decoupled, DFL | 256×20×20 | 65×20×20 |
-| Detect (decode) | Tổng hợp 3 head, decode | 65×80×80; 65×40×40; 65×20×20 | 5×8400 (4 box + 1 lớp) |
+| Detect (decode) | Tổng hợp 3 head, decode | 65×80×80; 65×40×40; 65×20×20 | 5×8400 (4 tọa độ + 1 lớp) |
 
 Sau decode, lớp `Detect` của YOLOv8n COCO cũng trả **5×8400** cho 1 lớp biển số (4 tọa độ + 1 xác suất lớp), trước NMS.
 
@@ -225,7 +225,7 @@ YOLOv11s COCO thay khối C2f bằng **C3k2** và bổ sung **C2PSA** sau SPPF. 
 | Head P3 | Detect decoupled, DFL | 128×80×80 | 65×80×80 |
 | Head P4 | Detect decoupled, DFL | 256×40×40 | 65×40×40 |
 | Head P5 | Detect decoupled, DFL | 512×20×20 | 65×20×20 |
-| Detect (decode) | Tổng hợp 3 head, decode | 65×80×80; 65×40×40; 65×20×20 | 5×8400 (4 box + 1 lớp) |
+| Detect (decode) | Tổng hợp 3 head, decode | 65×80×80; 65×40×40; 65×20×20 | 5×8400 (4 tọa độ + 1 lớp) |
 
 Sau decode, lớp `Detect` của YOLOv11s cũng trả **5×8400** cho 1 lớp biển số (4 tọa độ + 1 xác suất lớp), trước NMS.
 

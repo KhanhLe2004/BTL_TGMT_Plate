@@ -152,10 +152,10 @@ def _detector_figure(top_boxes, neck_p3, fpn_p4, neck_p4, neck_p5,
         arrow(ax, x, y_neck - hn / 2, x, y_head + h / 2)
     arrow(ax, xs[4], y_neck4 - hn / 2, xs[4], y_head + h / 2)
 
-    # Output sau decode: 5×8400 cho 1 lớp (4 box + 1 class).
+    # Output sau decode: 5×8400 cho 1 lớp (4 tọa độ + 1 lớp).
     out_y, out_w, out_h = 0.55, 4.2, 1.1
     box(ax, xs[4], out_y, out_w, out_h, "Detect output\n5×8400",
-        "4 box + 1 lớp", C_GREEN)
+        "4 tọa độ + 1 lớp", C_GREEN)
     for x in xs[3:]:
         arrow(ax, x, y_head - h / 2,
               xs[4] + (x - xs[4]) * 0.25, out_y + out_h / 2)
