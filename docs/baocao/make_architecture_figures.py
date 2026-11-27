@@ -100,93 +100,105 @@ def save(fig, name):
 # ---------------------------------------------------------------------------
 # Detector
 # ---------------------------------------------------------------------------
-def fig_yolov8n():
-    fig, ax = new_fig(7.5, 4.2, 25.0, 11.6, 0.3)
-    y_top, y_mid, y_bot = 10.1, 6.3, 2.5
+def _detector_figure(top_boxes, neck_p3, fpn_p4, neck_p4, neck_p5,
+                     head_shapes, params, filename, backbone_label):
+    """Sơ đồ detector với đúng nhánh PAN-FPN: FPN P4, Neck P3/P4/P5."""
+    fig, ax = new_fig(7.5, 5.0, 25.0, 12.4, 0.2)
+    y_top, y_neck, y_neck4, y_head = 10.8, 7.2, 4.5, 1.7
     w, h = 2.45, 1.65
+    wn, hn = 2.65, 1.9
     xs = [1.5, 4.4, 7.3, 10.2, 13.1, 16.0]
 
-    box(ax, xs[0], y_top, w, h, "Input\n640×640", "3×640×640", C_INPUT, dashed=True)
-    box(ax, xs[1], y_top, w, h, "P1 · Conv s2\n16 kênh", "16×320×320", C_BLUE)
-    box(ax, xs[2], y_top, w, h, "P2 · C2f\n32 kênh", "32×160×160", C_BLUE)
-    box(ax, xs[3], y_top, w, h, "P3 · C2f\n64 kênh", "64×80×80", C_TEAL)
-    box(ax, xs[4], y_top, w, h, "P4 · C2f\n128 kênh", "128×40×40", C_TEAL)
-    box(ax, xs[5], y_top, w, h, "P5 · C2f\n+ SPPF", "256×20×20", C_TEAL)
+    for i, (x, item) in enumerate(zip(xs, top_boxes)):
+        title, shape, colors, ts = item
+        box(ax, x, y_top, w, h, title, shape, colors,
+            title_size=ts, dashed=(i == 0))
 
     for a, b in zip(xs, xs[1:]):
         arrow(ax, a + w / 2, y_top, b - w / 2, y_top)
         ax.text((a + b) / 2, y_top + 0.52, "s2", ha="center", va="bottom",
                 fontsize=6.0, color="#666666")
 
-    group(ax, 3.15, 9.15, 14.25, 2.05, "Backbone CSPDarknet")
+    group(ax, 3.15, 9.95, 14.25, 1.95, backbone_label)
 
-    box(ax, xs[3], y_mid, w, 1.75, "Neck P3\nUpsample", "64×80×80", C_ORANGE)
-    box(ax, xs[4], y_mid, w, 1.75, "Neck P4\nUpsample", "128×40×40", C_ORANGE)
-    box(ax, xs[5], y_mid, w, 1.75, "Neck P5\nConv s2", "256×20×20", C_ORANGE)
+    box(ax, xs[3], y_neck, wn, hn, *neck_p3, title_size=6.8)
+    box(ax, xs[4], y_neck, wn, hn, *fpn_p4, title_size=6.8)
+    box(ax, xs[5], y_neck, wn, hn, *neck_p5, title_size=6.8)
+    box(ax, xs[4], y_neck4, wn, hn, *neck_p4, title_size=6.8)
 
-    for x in xs[3:]:
-        arrow(ax, x, y_top - h / 2, x, y_mid + 0.88)
+    # Backbone -> neck.
+    for x in (xs[3], xs[4], xs[5]):
+        arrow(ax, x, y_top - h / 2, x, y_neck + hn / 2)
+    # P5 còn đi vào FPN P4 (upsample).
+    arrow(ax, xs[5] - wn / 2 - 0.02, y_top - h / 2,
+          xs[4] + wn / 2 * 0.85, y_neck + hn / 2, rad=-0.18)
 
-    group(ax, xs[3] - w / 2 - 0.25, 4.95, 8.2, 2.65, "Neck PAN-FPN")
+    # Top-down: FPN P4 -> Neck P3.
+    arrow(ax, xs[4] - wn / 2, y_neck, xs[3] + wn / 2, y_neck)
+    # Bottom-up: Neck P3 -> Neck P4 -> Neck P5.
+    arrow(ax, xs[3] + wn / 2 * 0.65, y_neck - hn / 2,
+          xs[4] - wn / 2 * 0.65, y_neck4 + hn / 2, rad=-0.15)
+    arrow(ax, xs[4], y_neck - hn / 2, xs[4], y_neck4 + hn / 2)
+    arrow(ax, xs[4] + wn / 2 * 0.65, y_neck4 + hn / 2,
+          xs[5] - wn / 2 * 0.65, y_neck - hn / 2, rad=-0.15)
 
-    box(ax, xs[3], y_bot, w, h, "Head P3\nDecoupled", "65×80×80", C_RED)
-    box(ax, xs[4], y_bot, w, h, "Head P4\nDecoupled", "65×40×40", C_RED)
-    box(ax, xs[5], y_bot, w, h, "Head P5\nDecoupled", "65×20×20", C_RED)
-    for x in xs[3:]:
-        arrow(ax, x, y_mid - 0.88, x, y_bot + 0.83)
+    # Vẽ nhóm sau các mũi tên để nhãn che phần dây đi qua.
+    group(ax, xs[3] - wn / 2 - 0.2, 3.5, 8.75, 4.65, "Neck PAN-FPN")
 
-    ax.text(9.0, 1.0, "Head: decoupled anchor-free · DFL reg_max = 16",
+    head_titles = ["Head P3\nDecoupled", "Head P4\nDecoupled", "Head P5\nDecoupled"]
+    for x, title, shape in zip(xs[3:], head_titles, head_shapes):
+        box(ax, x, y_head, w, h, title, shape, C_RED)
+    for x in (xs[3], xs[5]):
+        arrow(ax, x, y_neck - hn / 2, x, y_head + h / 2)
+    arrow(ax, xs[4], y_neck4 - hn / 2, xs[4], y_head + h / 2)
+
+    ax.text(8.6, 0.58, "Head: decoupled anchor-free · DFL reg_max = 16",
             ha="left", va="center", fontsize=6.8, color="#333333")
+    ax.text(24.8, 0.28, params, ha="right", va="center", fontsize=7.2,
+            color="#333333", fontweight="semibold")
+    save(fig, filename)
 
-    ax.text(24.8, 0.6, "3,16 M tham số  ·  8,7 GFLOPs @ 640",
-            ha="right", va="center", fontsize=7.2, color="#333333",
-            fontweight="semibold")
-    save(fig, "f21_yolov8n_arch.png")
+
+def fig_yolov8n():
+    _detector_figure(
+        top_boxes=[
+            ("Input\n640×640", "3×640×640", C_INPUT, 7.2),
+            ("P1 · Conv s2\n16 kênh", "16×320×320", C_BLUE, 7.2),
+            ("P2 · C2f\n32 kênh", "32×160×160", C_BLUE, 7.2),
+            ("P3 · C2f\n64 kênh", "64×80×80", C_TEAL, 7.2),
+            ("P4 · C2f\n128 kênh", "128×40×40", C_TEAL, 7.2),
+            ("P5 · C2f\n+ SPPF", "256×20×20", C_TEAL, 7.2),
+        ],
+        neck_p3=("Neck P3\nUpsample", "64×80×80", C_ORANGE),
+        fpn_p4=("FPN P4\nUpsample P5", "128×40×40", C_YELLOW),
+        neck_p4=("Neck P4\nConv s2", "128×40×40", C_ORANGE),
+        neck_p5=("Neck P5\nConv s2", "256×20×20", C_ORANGE),
+        head_shapes=["65×80×80", "65×40×40", "65×20×20"],
+        params="3,16 M tham số  ·  8,7 GFLOPs @ 640",
+        filename="f21_yolov8n_arch.png",
+        backbone_label="Backbone CSPDarknet",
+    )
 
 
 def fig_yolov11s():
-    fig, ax = new_fig(7.5, 4.2, 25.0, 11.6, 0.3)
-    y_top, y_mid, y_bot = 10.1, 6.3, 2.5
-    w, h = 2.45, 1.65
-    xs = [1.5, 4.4, 7.3, 10.2, 13.1, 16.0]
-
-    box(ax, xs[0], y_top, w, h, "Input\n640×640", "3×640×640", C_INPUT, dashed=True)
-    box(ax, xs[1], y_top, w, h, "P1 · Conv s2\n32 kênh", "32×320×320", C_GREEN)
-    box(ax, xs[2], y_top, w, h, "P2 · C3k2\n64 kênh", "64×160×160", C_GREEN)
-    box(ax, xs[3], y_top, w, h, "P3 · C3k2\n128 kênh", "128×80×80", C_TEAL)
-    box(ax, xs[4], y_top, w, h, "P4 · C3k2\n256 kênh", "256×40×40", C_TEAL)
-    box(ax, xs[5], y_top, w, h, "P5 · C3k2\nSPPF+C2PSA", "512×20×20", C_PURPLE,
-        title_size=6.6)
-
-    for a, b in zip(xs, xs[1:]):
-        arrow(ax, a + w / 2, y_top, b - w / 2, y_top)
-        ax.text((a + b) / 2, y_top + 0.52, "s2", ha="center", va="bottom",
-                fontsize=6.0, color="#666666")
-
-    group(ax, 3.15, 9.15, 14.25, 2.05, "Backbone CSPDarknet + C2PSA")
-
-    box(ax, xs[3], y_mid, w, 1.75, "Neck P3\nUpsample", "128×80×80", C_ORANGE)
-    box(ax, xs[4], y_mid, w, 1.75, "Neck P4\nUpsample", "256×40×40", C_ORANGE)
-    box(ax, xs[5], y_mid, w, 1.75, "Neck P5\nConv s2", "512×20×20", C_ORANGE)
-
-    for x in xs[3:]:
-        arrow(ax, x, y_top - h / 2, x, y_mid + 0.88)
-
-    group(ax, xs[3] - w / 2 - 0.25, 4.95, 8.2, 2.65, "Neck PAN-FPN")
-
-    box(ax, xs[3], y_bot, w, h, "Head P3\nDecoupled", "65×80×80", C_RED)
-    box(ax, xs[4], y_bot, w, h, "Head P4\nDecoupled", "65×40×40", C_RED)
-    box(ax, xs[5], y_bot, w, h, "Head P5\nDecoupled", "65×20×20", C_RED)
-    for x in xs[3:]:
-        arrow(ax, x, y_mid - 0.88, x, y_bot + 0.83)
-
-    ax.text(9.0, 1.0, "Head: decoupled anchor-free · DFL reg_max = 16",
-            ha="left", va="center", fontsize=6.8, color="#333333")
-
-    ax.text(24.8, 0.6, "9,43 M tham số  ·  21,4 GFLOPs @ 640  ·  width 0,50",
-            ha="right", va="center", fontsize=7.2, color="#333333",
-            fontweight="semibold")
-    save(fig, "f22_yolov11s_arch.png")
+    _detector_figure(
+        top_boxes=[
+            ("Input\n640×640", "3×640×640", C_INPUT, 7.2),
+            ("P1 · Conv s2\n32 kênh", "32×320×320", C_GREEN, 7.2),
+            ("P2 · C3k2\n128 kênh", "128×160×160", C_GREEN, 7.2),
+            ("P3 · C3k2\n256 kênh", "256×80×80", C_TEAL, 7.2),
+            ("P4 · C3k2\n256 kênh", "256×40×40", C_TEAL, 7.2),
+            ("P5 · C3k2\nSPPF+C2PSA", "512×20×20", C_PURPLE, 6.6),
+        ],
+        neck_p3=("Neck P3\nUpsample", "128×80×80", C_ORANGE),
+        fpn_p4=("FPN P4\nUpsample P5", "256×40×40", C_YELLOW),
+        neck_p4=("Neck P4\nConv s2", "256×40×40", C_ORANGE),
+        neck_p5=("Neck P5\nConv s2", "512×20×20", C_ORANGE),
+        head_shapes=["65×80×80", "65×40×40", "65×20×20"],
+        params="9,43 M tham số  ·  21,4 GFLOPs @ 640  ·  width 0,50",
+        filename="f22_yolov11s_arch.png",
+        backbone_label="Backbone CSPDarknet + C2PSA",
+    )
 
 
 # ---------------------------------------------------------------------------

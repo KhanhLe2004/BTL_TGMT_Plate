@@ -155,9 +155,9 @@ Hai hộp được coi là khớp khi IoU = |A ∩ B| / |A ∪ B| đạt ngưỡ
 
 ### 2.1.1. Kiến trúc YOLOv8n scratch
 
-YOLOv8n scratch dùng kiến trúc YOLOv8n nguyên bản nhưng khởi tạo ngẫu nhiên. Mô hình gồm backbone CSPDarknet, neck PAN-FPN và head decoupled anchor-free. Backbone dùng các khối **C2f** để tăng luồng gradient; các lớp Conv stride 2 tạo các mức đặc trưng P1–P5. Khối **SPPF** ở P5 gộp thông tin đa tỉ lệ. Neck PAN-FPN kết hợp đặc trưng ngữ nghĩa mạnh ở P5 với độ phân giải cao ở P3. Head dự đoán trực tiếp hộp và lớp tại ba mức P3/P4/P5, dùng DFL với `reg_max = 16`, không dùng anchor. Với input 640, mô hình có **3,16 triệu tham số** và khoảng **8,7 GFLOPs**.
+YOLOv8n scratch dùng kiến trúc YOLOv8n nguyên bản nhưng khởi tạo ngẫu nhiên. Mô hình gồm backbone CSPDarknet, neck PAN-FPN và head decoupled anchor-free. Backbone dùng các khối **C2f** để tăng luồng gradient; các lớp Conv stride 2 tạo các mức đặc trưng P1–P5. Khối **SPPF** ở P5 gộp thông tin đa tỉ lệ. Neck PAN-FPN gồm nhánh top-down tạo **FPN P4** trung gian rồi **Neck P3**, sau đó nhánh bottom-up tạo **Neck P4** và **Neck P5**. Head dự đoán trực tiếp hộp và lớp tại ba mức Neck P3/P4/P5, dùng DFL với `reg_max = 16`, không dùng anchor. Với input 640, mô hình có **3,16 triệu tham số** và khoảng **8,7 GFLOPs**.
 
-::figure hinh/f21_yolov8n_arch.png | Hình 2 - 1. Kiến trúc tổng quan YOLOv8n dùng cho cả scratch và COCO; head dự đoán tại P3/P4/P5 | 15.5
+::figure hinh/f21_yolov8n_arch.png | Hình 2 - 1. Kiến trúc tổng quan YOLOv8n dùng cho cả scratch và COCO; head nhận Neck P3/P4/P5 | 15.5
 
 ::table Bảng 2 - 1. Luồng tensor đầy đủ của YOLOv8n scratch (input 640)
 | Stage | Module | Kích thước đầu vào | Kích thước ra |
@@ -168,9 +168,10 @@ YOLOv8n scratch dùng kiến trúc YOLOv8n nguyên bản nhưng khởi tạo ng�
 | P3 | Conv 3×3 s2, 64 kênh; C2f | 32×160×160 | 64×80×80 |
 | P4 | Conv 3×3 s2, 128 kênh; C2f | 64×80×80 | 128×40×40 |
 | P5 | Conv 3×3 s2, 256 kênh; C2f; SPPF | 128×40×40 | 256×20×20 |
-| Neck P3 | Upsample P4, concat P3, C2f | P4 128×40×40; P3 64×80×80 | 64×80×80 |
-| Neck P4 | Upsample P5, concat P4, C2f | P5 256×20×20; P4 128×40×40 | 128×40×40 |
-| Neck P5 | Conv s2 từ P4, concat P5, C2f | P4 128×40×40; P5 256×20×20 | 256×20×20 |
+| FPN P4 (trung gian) | Upsample P5, concat P4, C2f | P5 256×20×20; P4 128×40×40 | 128×40×40 |
+| Neck P3 (out) | Upsample FPN P4, concat P3, C2f | FPN P4 128×40×40; P3 64×80×80 | 64×80×80 |
+| Neck P4 (out) | Conv s2 từ Neck P3, concat FPN P4, C2f | Neck P3 64×80×80; FPN P4 128×40×40 | 128×40×40 |
+| Neck P5 (out) | Conv s2 từ Neck P4, concat P5, C2f | Neck P4 128×40×40; P5 256×20×20 | 256×20×20 |
 | Head P3 | Detect decoupled, DFL | 64×80×80 | 65×80×80 |
 | Head P4 | Detect decoupled, DFL | 128×40×40 | 65×40×40 |
 | Head P5 | Detect decoupled, DFL | 256×20×20 | 65×20×20 |
@@ -190,9 +191,10 @@ YOLOv8n COCO dùng **cùng kiến trúc và luồng tensor** với YOLOv8n scrat
 | P3 | Conv 3×3 s2, 64 kênh; C2f | 32×160×160 | 64×80×80 |
 | P4 | Conv 3×3 s2, 128 kênh; C2f | 64×80×80 | 128×40×40 |
 | P5 | Conv 3×3 s2, 256 kênh; C2f; SPPF | 128×40×40 | 256×20×20 |
-| Neck P3 | Upsample P4, concat P3, C2f | P4 128×40×40; P3 64×80×80 | 64×80×80 |
-| Neck P4 | Upsample P5, concat P4, C2f | P5 256×20×20; P4 128×40×40 | 128×40×40 |
-| Neck P5 | Conv s2 từ P4, concat P5, C2f | P4 128×40×40; P5 256×20×20 | 256×20×20 |
+| FPN P4 (trung gian) | Upsample P5, concat P4, C2f | P5 256×20×20; P4 128×40×40 | 128×40×40 |
+| Neck P3 (out) | Upsample FPN P4, concat P3, C2f | FPN P4 128×40×40; P3 64×80×80 | 64×80×80 |
+| Neck P4 (out) | Conv s2 từ Neck P3, concat FPN P4, C2f | Neck P3 64×80×80; FPN P4 128×40×40 | 128×40×40 |
+| Neck P5 (out) | Conv s2 từ Neck P4, concat P5, C2f | Neck P4 128×40×40; P5 256×20×20 | 256×20×20 |
 | Head P3 | Detect decoupled, DFL | 64×80×80 | 65×80×80 |
 | Head P4 | Detect decoupled, DFL | 128×40×40 | 65×40×40 |
 | Head P5 | Detect decoupled, DFL | 256×20×20 | 65×20×20 |
@@ -208,13 +210,14 @@ YOLOv11s COCO thay khối C2f bằng **C3k2** và bổ sung **C2PSA** sau SPPF. 
 |---|---|---|---|
 | Input | ảnh RGB | 3×640×640 | 3×640×640 |
 | P1 | Conv 3×3 s2, 32 kênh | 3×640×640 | 32×320×320 |
-| P2 | Conv 3×3 s2, 64 kênh; C3k2 | 32×320×320 | 64×160×160 |
-| P3 | Conv 3×3 s2, 128 kênh; C3k2 | 64×160×160 | 128×80×80 |
-| P4 | Conv 3×3 s2, 256 kênh; C3k2 | 128×80×80 | 256×40×40 |
+| P2 | Conv 3×3 s2, 64 kênh; C3k2 | 32×320×320 | 128×160×160 |
+| P3 | Conv 3×3 s2, 128 kênh; C3k2 | 128×160×160 | 256×80×80 |
+| P4 | Conv 3×3 s2, 256 kênh; C3k2 | 256×80×80 | 256×40×40 |
 | P5 | Conv 3×3 s2, 512 kênh; C3k2; SPPF; C2PSA | 256×40×40 | 512×20×20 |
-| Neck P3 | Upsample P4, concat P3, C3k2 | P4 256×40×40; P3 128×80×80 | 128×80×80 |
-| Neck P4 | Upsample P5, concat P4, C3k2 | P5 512×20×20; P4 256×40×40 | 256×40×40 |
-| Neck P5 | Conv s2 từ P4, concat P5, C3k2 | P4 256×40×40; P5 512×20×20 | 512×20×20 |
+| FPN P4 (trung gian) | Upsample P5, concat P4, C3k2 | P5 512×20×20; P4 256×40×40 | 256×40×40 |
+| Neck P3 (out) | Upsample FPN P4, concat P3, C3k2 | FPN P4 256×40×40; P3 256×80×80 | 128×80×80 |
+| Neck P4 (out) | Conv s2 từ Neck P3, concat FPN P4, C3k2 | Neck P3 128×80×80; FPN P4 256×40×40 | 256×40×40 |
+| Neck P5 (out) | Conv s2 từ Neck P4, concat P5, C3k2 | Neck P4 256×40×40; P5 512×20×20 | 512×20×20 |
 | Head P3 | Detect decoupled, DFL | 128×80×80 | 65×80×80 |
 | Head P4 | Detect decoupled, DFL | 256×40×40 | 65×40×40 |
 | Head P5 | Detect decoupled, DFL | 512×20×20 | 65×20×20 |
