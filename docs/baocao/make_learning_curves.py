@@ -181,7 +181,7 @@ def fig_parseq():
     axes[2].set_ylabel("CER (%)")
     for ax in axes:
         ax.grid(alpha=0.3)
-    fig.suptitle("PARSeq 60 epoch", fontsize=9, fontweight="bold")
+    fig.suptitle("PARSeq", fontsize=9, fontweight="bold")
     fig.tight_layout()
     _save(fig, "f64_learning_parseq.png")
 
@@ -196,7 +196,7 @@ def main() -> None:
         "f62_learning_crnn.png",
     )
     fig_ocr_log(
-        "VietOCR 60 epoch",
+        "VietOCR",
         ROOT / "results" / "train_logs" / "ocr" / "vietocr_60ep" / "train.log",
         "f63_learning_vietocr.png",
     )

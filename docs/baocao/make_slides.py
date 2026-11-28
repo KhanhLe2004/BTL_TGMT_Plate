@@ -682,8 +682,8 @@ s = add_content_slide("Kết quả nhận dạng trên test", "Phần 3 · Thự
 ocr_rows = [
     ["Mô hình", "Accuracy", "CER"],
     ["CRNN baseline", "31,24%", "21,09%"],
-    ["VietOCR 60 epoch", "68,57%", "11,00%"],
-    ["PARSeq 60 epoch", "86,48%", "3,13%"],
+    ["VietOCR", "68,57%", "11,00%"],
+    ["PARSeq", "86,48%", "3,13%"],
 ]
 add_table(s, ocr_rows, 0.85, 1.7, 7.1, 2.4,
           col_widths=[3.4, 1.9, 1.8], font_size=16, header_size=15,

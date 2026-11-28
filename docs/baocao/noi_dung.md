@@ -438,7 +438,7 @@ Cả ba detector dùng 2 workers để nạp và tăng cường dữ liệu song
 ## 4.3. Mô hình nhận dạng ký tự
 
 ::table Bảng 4 - 3. Cấu hình ba mô hình nhận dạng
-| Thông số | CRNN baseline | VietOCR 60 epoch | PARSeq 60 epoch |
+| Thông số | CRNN baseline | VietOCR | PARSeq |
 |---|---|---|---|
 | Kiến trúc | CNN tự build, BiLSTM, CTC | VGG19-BN, Transformer encoder–decoder | ViT encoder, Transformer decoder |
 | Khởi tạo | random | pretrained tiếng Việt | pretrained scene text |
@@ -522,7 +522,7 @@ Hình 5 - 1 là đường cong mAP@0,5 và box loss trên validation trong quá 
 
 Hình 5 - 4 là đường cong accuracy và CER trên validation trong quá trình huấn luyện; Bảng 5 - 2 và Hình 5 - 5 là kết quả sau huấn luyện.
 
-::figure hinh/f54_ocr_curves.png | Hình 5 - 4. Đường cong huấn luyện của ba mô hình nhận dạng (VietOCR/PARSeq 60 epoch) | 13
+::figure hinh/f54_ocr_curves.png | Hình 5 - 4. Đường cong huấn luyện của ba mô hình nhận dạng (VietOCR/PARSeq) | 13
 
 **Nhận xét Hình 5 - 4:** Hai mô hình transfer hội tụ nhanh và ổn định: PARSeq đạt khoảng 86% accuracy và 3% CER trên validation, VietOCR đạt khoảng 60% và 11%; CRNN huấn luyện từ đầu chỉ đạt khoảng 27% accuracy, CER còn trên 20%. Khoảng cách này cho thấy pretrained và kiến trúc lớn tạo lợi thế rõ rệt cho bài toán chuỗi ký tự; đường cong VietOCR có dao động nhẹ nhưng xu hướng chung vẫn tăng.
 
@@ -530,12 +530,12 @@ Hình 5 - 4 là đường cong accuracy và CER trên validation trong quá trì
 | Mô hình | Accuracy | CER | Accuracy sau hậu xử lý | CER sau hậu xử lý |
 |---|---|---|---|---|
 | CRNN baseline | 31,24% | 21,09% | 29,90% | 19,77% |
-| VietOCR 60 epoch | 68,57% | 11,00% | 67,43% | 10,51% |
-| PARSeq 60 epoch | 86,48% | 3,13% | 85,33% | 3,29% |
+| VietOCR | 68,57% | 11,00% | 67,43% | 10,51% |
+| PARSeq | 86,48% | 3,13% | 85,33% | 3,29% |
 
 Ghi chú: trong quá trình rà soát, 07 nhãn test đã được sửa theo ảnh gốc: `49E77294→30E77294`, `88H128945→88H128949`, `29X01699→29F03899`, `TH6366→TM6366`, `25AE36819→29AE36819`, `35B472730→34B172730`, `36L94741→36L92741`. Các số trong bảng đã tính theo nhãn đúng.
 
-::figure hinh/f55_ocr_bars.png | Hình 5 - 5. So sánh accuracy và CER của ba mô hình nhận dạng sau 60 epoch | 13
+::figure hinh/f55_ocr_bars.png | Hình 5 - 5. So sánh accuracy và CER của ba mô hình nhận dạng sau huấn luyện | 13
 
 **Nhận xét Hình 5 - 5:** PARSeq cao nhất, hơn CRNN baseline 55,2 điểm accuracy và giảm CER từ 21,09% xuống 3,13%; VietOCR hơn baseline 37,3 điểm. Cả hai mô hình transfer đều dùng pretrained, nhưng PARSeq vượt VietOCR 17,9 điểm nhờ kiến trúc ViT/Transformer hoán vị và nguồn pretrained scene text phù hợp hơn. Hậu xử lý hiện làm giảm accuracy của cả ba (CRNN −1,3; VietOCR −1,1; PARSeq −1,1 điểm) và không bù được số mẫu bị làm sai (riêng PARSeq không sửa được mẫu sai nào), nên kết quả chính nên lấy trước hậu xử lý; các luật sửa hình dạng/định dạng cần được rà soát trước khi dùng trong pipeline. Do cách chia nhóm, 521/525 crop test là chuỗi chưa xuất hiện trong train/val; 4 mẫu trùng chuỗi với train/val, nên đây vẫn là đánh giá gần như không rò rỉ.
 
@@ -543,9 +543,9 @@ Ghi chú: trong quá trình rà soát, 07 nhãn test đã được sửa theo �
 
 Hình 5 - 6 thống kê độ chính xác theo bố cục biển; Hình 5 - 7 minh họa các mẫu đúng có confidence thấp và mẫu sai có confidence cao.
 
-::figure hinh/f56_parseq_layout.png | Hình 5 - 6. Độ chính xác của PARSeq 60 epoch theo bố cục biển | 13
+::figure hinh/f56_parseq_layout.png | Hình 5 - 6. Độ chính xác của PARSeq theo bố cục biển | 13
 
-::figure hinh/f57_parseq_examples.png | Hình 5 - 7. Ví dụ dự đoán đúng/sai của PARSeq 60 epoch | 13
+::figure hinh/f57_parseq_examples.png | Hình 5 - 7. Ví dụ dự đoán đúng/sai của PARSeq | 13
 
 **Nhận xét Hình 5 - 6 và Hình 5 - 7:** Trên 525 crop, PARSeq đọc đúng 454 mẫu (86,48%) và sai 71. Hậu xử lý còn 448 mẫu đúng (85,33%): làm mất 6 mẫu đúng và không sửa được mẫu sai nào.
 
@@ -562,7 +562,7 @@ Hậu xử lý làm sai 6 mẫu đã đúng, chủ yếu ở nhóm 9 ký tự c�
 Bảng 5 - 3 và Hình 5 - 8 là thời gian trung bình của 9 tổ hợp detector × OCR trên 10 ảnh kiểm tra.
 
 ::table Bảng 5 - 3. Thời gian xử lý trung bình end-to-end (ms/ảnh)
-| Detector | CRNN baseline | VietOCR 60 epoch | PARSeq 60 epoch |
+| Detector | CRNN baseline | VietOCR | PARSeq |
 |---|---|---|---|
 | YOLOv8n scratch | 142,1 | 1.626,5 | 333,0 |
 | YOLOv8n COCO | 144,7 | 1.443,2 | 322,0 |
@@ -592,11 +592,11 @@ Các hình 5 - 9 đến 5 - 14 vẽ đường cong huấn luyện của từng m
 
 **Nhận xét Hình 5 - 12:** Train loss giảm gần về 0 nhưng val accuracy chỉ bão hòa quanh 28% và CER còn khoảng 20%; khoảng cách train–validation lớn cho thấy CRNN từ đầu bị giới hạn bởi dữ liệu nhỏ và chưa học được biểu diễn tổng quát.
 
-::figure hinh/f63_learning_vietocr.png | Hình 5 - 13. Đường cong huấn luyện VietOCR 60 epoch: train loss, val accuracy và val CER | 15
+::figure hinh/f63_learning_vietocr.png | Hình 5 - 13. Đường cong huấn luyện VietOCR: train loss, val accuracy và val CER | 15
 
 **Nhận xét Hình 5 - 13:** VietOCR hội tụ rõ sau khoảng 20–25 epoch; val accuracy đạt khoảng 60% và val CER khoảng 12,5%. Train loss tiếp tục giảm trong khi validation chững lại, nên checkpoint tốt nhất được chọn theo validation thay vì epoch cuối.
 
-::figure hinh/f64_learning_parseq.png | Hình 5 - 14. Đường cong huấn luyện PARSeq 60 epoch: train/val loss, val accuracy và val CER | 15
+::figure hinh/f64_learning_parseq.png | Hình 5 - 14. Đường cong huấn luyện PARSeq: train/val loss, val accuracy và val CER | 15
 
 **Nhận xét Hình 5 - 14:** PARSeq hội tụ nhanh nhất: val accuracy đạt khoảng 86% và CER khoảng 3–4% sau khoảng 15–20 epoch. Train loss tiếp tục giảm nhẹ trong khi val loss gần như đi ngang, dấu hiệu overfit nhẹ; checkpoint tốt nhất là epoch 51 theo validation.
 
@@ -607,17 +607,17 @@ Ba ma trận nhầm lẫn ký tự được dựng cho PARSeq, VietOCR và CRNN 
 ::table Bảng 5 - 4. Thống kê lỗi ký tự của ba mô hình nhận dạng
 | Mô hình | Mẫu sai | Cùng độ dài | Lệch độ dài | Lỗi thay thế | Chữ số → chữ số | Cặp nhầm nhiều nhất |
 |---|---:|---:|---:|---:|---:|---|
-| PARSeq 60 epoch | 71 | 66 | 5 | 119 | 87 (73,1%) | 8→9 (9) |
-| VietOCR 60 epoch | 165 | 131 | 34 | 328 | 264 (80,5%) | 5→3 (14) |
+| PARSeq | 71 | 66 | 5 | 119 | 87 (73,1%) | 8→9 (9) |
+| VietOCR | 165 | 131 | 34 | 328 | 264 (80,5%) | 5→3 (14) |
 | CRNN baseline | 361 | 311 | 50 | 714 | 565 (79,1%) | 8→0 (24) |
 
 Số lỗi thay thế giảm mạnh từ CRNN (714) xuống VietOCR (328) và PARSeq (119); tỉ lệ mẫu lệch độ dài cao nhất ở VietOCR (20,6%), thấp nhất ở PARSeq (7,0%).
 
-::figure hinh/f65_char_confusion_parseq.png | Hình 5 - 15. Ma trận nhầm lẫn ký tự của PARSeq 60 epoch (66 mẫu sai cùng độ dài) | 13
+::figure hinh/f65_char_confusion_parseq.png | Hình 5 - 15. Ma trận nhầm lẫn ký tự của PARSeq (66 mẫu sai cùng độ dài) | 13
 
 **Nhận xét Hình 5 - 15:** Lỗi tập trung ở chữ số: 87/119 lỗi thay thế (73,1%) là chữ số → chữ số, 16 lỗi chữ → chữ (13,4%), 9 lỗi chữ số → chữ và 7 lỗi chữ → chữ số. Cặp 8→9 nhiều nhất (9 lần), tiếp theo là 9→8 và 0→8 (5 lần mỗi cặp); tính cả hai chiều, 8↔9 có 14 lỗi (11,8% tổng số lỗi thay thế) và 8 là ký tự đích sai nhiều nhất (19/318 lần xuất hiện, 6,0%). Các nhóm còn lại là 0↔8 (7 lỗi), 5↔6 (5), 6↔0 (5), 3→2 (4), 3→0 (3), đều là các cặp chữ số có nét cong hoặc nét khép kín gần nhau. Với chữ cái, M→N là 3 lần (14,3% số lần xuất hiện của M), N→0 và 0→N mỗi cặp 3 lần (N→0 chiếm 15,0% số lần N), T→Y 2 lần (18,2% số lần T). Các tỉ lệ của chữ cái dựa trên ít mẫu (T: 11, N: 20, M: 21, Y: 5) nên chỉ nên đọc như dấu hiệu định tính, không phải ước lượng chắc chắn.
 
-::figure hinh/f66_char_confusion_vietocr.png | Hình 5 - 16. Ma trận nhầm lẫn ký tự của VietOCR 60 epoch (131 mẫu sai cùng độ dài) | 13
+::figure hinh/f66_char_confusion_vietocr.png | Hình 5 - 16. Ma trận nhầm lẫn ký tự của VietOCR (131 mẫu sai cùng độ dài) | 13
 
 **Nhận xét Hình 5 - 16:** VietOCR có 328 lỗi thay thế, gấp 2,8 lần PARSeq. Chữ số → chữ số chiếm 264/328 (80,5%); chữ → chữ 54 (16,5%), chữ số → chữ 7 (2,1%) và chữ → chữ số 3 (0,9%). Khác PARSeq, cặp nhầm nhiều nhất là 5→3 (14 lần), tiếp theo 7→1 (12), 6→0 (10), 5→6 và 2→3 (9 mỗi cặp), 9→8 và 3→0 (7 mỗi cặp). Ma trận lan rộng hơn: nhiều cặp chữ số đạt từ 5 lần trở lên (9→5, 8→0, 8→2, 2→7, 6→5, 3→2, 9→0), cho thấy VietOCR không chỉ nhầm 8/9 mà còn nhầm cả 5/3, 7/1 và 6/0. Ở nhóm chữ, F→E (4 lần) và B→A, N→M, L→A (3 lần mỗi cặp) là các nhầm lẫn đáng chú ý. Tỉ lệ mẫu lệch độ dài của VietOCR là 34/165 (20,6%), cao nhất trong ba mô hình, nên lỗi tách/ghép chuỗi và hướng ảnh cần được xử lý riêng.
 

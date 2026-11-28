@@ -48,8 +48,8 @@ DET_NAMES = {
 }
 OCR_NAMES = {
     "crnn": "CRNN baseline",
-    "vietocr": "VietOCR 60 epoch",
-    "parseq": "PARSeq 60 epoch",
+    "vietocr": "VietOCR",
+    "parseq": "PARSeq",
 }
 
 
@@ -350,9 +350,9 @@ def fig_ocr_curves() -> None:
     if crnn:
         series.append(("CRNN baseline", GRAY, {e: (v[1], v[2]) for e, v in crnn.items()}))
     if viet:
-        series.append(("VietOCR 60 epoch", BLUE, {e: (v[1], v[2]) for e, v in viet.items()}))
+        series.append(("VietOCR", BLUE, {e: (v[1], v[2]) for e, v in viet.items()}))
     if parseq:
-        series.append(("PARSeq 60 epoch", GREEN, parseq))
+        series.append(("PARSeq", GREEN, parseq))
     if not series:
         warn("thiếu log OCR")
         return
@@ -379,8 +379,8 @@ def fig_ocr_bars() -> None:
     if not data:
         return
     keys = [("crnn", "CRNN\nbaseline", GRAY),
-            ("vietocr", "VietOCR\n60 epoch", BLUE),
-            ("parseq", "PARSeq\n60 epoch", GREEN)]
+            ("vietocr", "VietOCR", BLUE),
+            ("parseq", "PARSeq", GREEN)]
     fig, axes = plt.subplots(1, 2, figsize=(6.8, 3.0))
     x = np.arange(len(keys))
     for i, (key, label, color) in enumerate(keys):
