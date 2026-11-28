@@ -470,7 +470,7 @@ Demo cũng bật bộ lọc chất lượng crop: nếu crop giống biển bị
 | Đệm crop | 2% | mở rộng mỗi cạnh |
 | OCR_ORIENTATION | bật | deskew và thử 0°/90°/180°/270° |
 | OCR_FAST_CONF | 0,88 | ngưỡng dừng sớm ở hướng 0° |
-| OCR_QUALITY_THRESHOLD | 0,9 | ngưỡng lọc crop bị cắt/nửa biển (chỉ demo) |
+| OCR_QUALITY_THRESHOLD | 0,6 | ngưỡng lọc crop bị cắt/nửa biển (chỉ demo) |
 
 ## 4.5. Môi trường thực nghiệm
 

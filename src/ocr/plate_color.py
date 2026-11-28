@@ -50,7 +50,7 @@ _SAT_MIN = 60          # S tối thiểu để coi là "có màu"
 _VAL_MIN = 70          # loại chữ đen (V thấp)
 _YELLOW_S_MIN_REAL = 70   # dưới ngưỡng này: gần như chắc chắn trắng bị ố
 _YELLOW_S_CONFIDENT = 95  # vàng rõ ràng (S >= 95)
-_YELLOW_WHITE_MAX_V = 210  # vàng nhạt nhưng rất sáng: ưu tiên trắng bị ố
+_YELLOW_WHITE_MAX_V = 190  # vàng nhạt nhưng rất sáng: ưu tiên trắng bị ố
 _BLUE_RED_MIN_COLORED_FRAC = 0.35  # biển xanh/đỏ thật: nền gần như phủ kín màu
 _BLUE_RED_CAST_RATIO = 0.80  # bright_S / S_med_colored > mức này = lệch màu (không có chữ trắng)
 _COLORED_FRAC = 0.20   # tỉ lệ pixel màu / pixel nền để coi là biển màu

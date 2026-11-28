@@ -22,9 +22,9 @@ log = get_logger(__name__)
 CHECKPOINT = PROJECT_ROOT / "checkpoints" / "ocr" / "crop_quality.pth"
 _LOCK = threading.Lock()
 _MODEL = None
-# Checkpoint được train ở threshold 0.85; demo ưu tiên precision nên mặc định 0.9
-# (vẫn bắt được biển bị cắt rõ như 31L-181.42, hạn chế bỏ OCR nhầm crop bình thường).
-_THRESHOLD = 0.9
+# Checkpoint được train ở threshold 0.85; hạ mặc định xuống 0.6 để bắt cả
+# biển bị cắt một nửa nhưng vẫn tách được với crop lành (điểm lành thường < 0.35).
+_THRESHOLD = 0.6
 _IMG = 128
 
 
@@ -33,7 +33,7 @@ class _QualityGate:
         from torchvision.models import mobilenet_v3_small
 
         ck = torch.load(checkpoint, map_location="cpu", weights_only=False)
-        self.threshold = float(os.getenv("OCR_QUALITY_THRESHOLD", "0.9"))
+        self.threshold = float(os.getenv("OCR_QUALITY_THRESHOLD", "0.6"))
         self.img_size = int(ck.get("img_size", 128))
         model = mobilenet_v3_small(weights=None)
         in_features = model.classifier[-1].in_features
