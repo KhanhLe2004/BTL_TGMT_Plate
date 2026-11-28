@@ -76,12 +76,19 @@ def test_white_with_small_blue_patch():
     assert "ít màu" in info.note or "lệch màu" in info.note
 
 
-def test_yellow_light_tier_is_white_with_note():
-    # Vàng nhạt (S ~110, dải 95-140) → ưu tiên TRẮNG + cảnh báo (biển trắng ố phổ biến hơn)
+def test_yellow_light_tier_is_yellow():
+    # Vàng nhạt (S ~110) vẫn phải là vàng, không bị đẩy về trắng.
     img = make_plate((130, 205, 235))
     info = classify_plate_color(img)
-    assert info.color == COLOR_WHITE
-    assert "ngả vàng" in info.note
+    assert info.color == COLOR_YELLOW
+
+
+def test_low_saturation_yellow_is_still_yellow():
+    # Vàng bẩn/thiếu sáng: S thấp (~85) nhưng V không quá cao → vẫn là vàng.
+    bgr = cv2.cvtColor(np.uint8([[[25, 85, 140]]]), cv2.COLOR_HSV2BGR)[0, 0]
+    img = make_plate(tuple(int(v) for v in bgr))
+    info = classify_plate_color(img)
+    assert info.color == COLOR_YELLOW
 
 
 def test_blue_cast_white_plate():

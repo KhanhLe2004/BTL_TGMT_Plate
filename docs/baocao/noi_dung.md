@@ -344,7 +344,7 @@ Ngoài phần chỉnh nghiêng/TTA và hậu xử lý định dạng, pipeline c
 - **Sửa lỗi ký tự theo confidence:** nếu chuỗi không khớp định dạng, thử xóa ký tự thừa hoặc 2 ký tự nhiễu, thay các cặp dễ nhầm (6↔9, 0↔O/Q/D, 1↔I/L/7, 8↔B, 5↔S, 2↔Z…), rồi sửa mã tỉnh; dừng khi chuỗi hợp lệ, tối đa 60 phép thử.
 - **Sửa mâu thuẫn hình dạng:** nếu biển rộng/`car2row`/`carA` nhưng text lại là xe máy 9 ký tự và có ký tự confidence < 0,7, thử xóa ký tự không phải mã tỉnh để đưa về định dạng ô tô.
 - **Hậu xử lý định dạng:** biểu thức chính quy theo các mẫu ở Bảng 1 - 2, sửa các ký tự không có trên biển dân sự (O→0, Q→0, I→1, J→1, W→V), kiểm tra mã tỉnh, chèn dấu phân cách và ghép biển hai dòng. Các nhánh 8 ký tự 3/5 so với 4/4 và 7 ký tự 3/4 so với 2/5 được xử lý riêng.
-- **Phân loại màu biển:** dùng HSV và độ bão hoà để phân biệt biển trắng/vàng/xanh/đỏ, có ghi chú cho biển trắng bị ố vàng. Màu biển dùng cho hiển thị và gợi ý ngữ cảnh xe, không dùng trong metric OCR.
+- **Phân loại màu biển:** dùng HSV, độ bão hoà S và độ sáng V để phân biệt biển trắng/vàng/xanh/đỏ; biển vàng nhạt nhưng tối được giữ là vàng, còn biển vàng nhạt rất sáng được ưu tiên là trắng bị ố. Màu biển dùng cho hiển thị và gợi ý ngữ cảnh xe, không dùng trong metric OCR.
 - **Bộ lọc chất lượng crop (chỉ demo):** MobileNetV3-Small phát hiện crop bị cắt/nửa biển; nếu xấu, giữ nguyên crop nhưng bỏ OCR và để `plate_text` rỗng. Bộ lọc này không dùng trong đánh giá/benchmark 6 mô hình.
 - **Ngữ cảnh xe (chỉ demo):** YOLOv8n COCO phân xử ô tô/xe máy cho biển 8 ký tự nhập nhằng; không dùng trong đánh giá/benchmark 6 mô hình.
 

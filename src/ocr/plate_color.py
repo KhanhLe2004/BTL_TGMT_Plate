@@ -48,8 +48,9 @@ class PlateColorInfo:
 # --- Ngưỡng HSV (OpenCV: H 0-180, S 0-255, V 0-255) ---
 _SAT_MIN = 60          # S tối thiểu để coi là "có màu"
 _VAL_MIN = 70          # loại chữ đen (V thấp)
-_YELLOW_S_MIN_REAL = 95   # dưới ngưỡng này: trắng bị ố nhẹ
-_YELLOW_S_CONFIDENT = 140  # vàng rõ ràng (S >= 140)
+_YELLOW_S_MIN_REAL = 70   # dưới ngưỡng này: gần như chắc chắn trắng bị ố
+_YELLOW_S_CONFIDENT = 95  # vàng rõ ràng (S >= 95)
+_YELLOW_WHITE_MAX_V = 210  # vàng nhạt nhưng rất sáng: ưu tiên trắng bị ố
 _BLUE_RED_MIN_COLORED_FRAC = 0.35  # biển xanh/đỏ thật: nền gần như phủ kín màu
 _BLUE_RED_CAST_RATIO = 0.80  # bright_S / S_med_colored > mức này = lệch màu (không có chữ trắng)
 _COLORED_FRAC = 0.20   # tỉ lệ pixel màu / pixel nền để coi là biển màu
@@ -117,13 +118,15 @@ def classify_plate_color(image: np.ndarray) -> PlateColorInfo:
     frac = best_n / n_col
     conf = round(min(1.0, 0.5 * frac_colored + 0.5 * frac), 3)
 
-    # Ca khó 1: VÀNG — phân 3 lớp theo độ bão hoà S
-    #   S < 95            : biển trắng bị ố vàng → TRẮNG + ghi chú
-    #   95 <= S < 140     : dải nhập nhằng → ưu tiên TRẮNG + ghi chú
-    #                       (thực tế biển trắng ố phổ biến hơn vàng nhạt)
-    #   S >= 140          : vàng rõ ràng
+    # Ca khó 1: VÀNG — phân lớp theo độ bão hoà S và độ sáng V
+    #   S < 70                         : trắng bị ố nhẹ → TRẮNG + ghi chú
+    #   70 <= S < 95 và V >= 210       : vàng rất nhạt nhưng rất sáng → ưu tiên TRẮNG
+    #   70 <= S < 95 và V < 210        : vàng nhạt/ố → VÀNG, confidence thấp hơn
+    #   S >= 95                        : vàng rõ ràng
     if best_color == COLOR_YELLOW:
-        med_s = float(np.median(s_col[masks[COLOR_YELLOW]]))
+        yellow_mask = masks[COLOR_YELLOW]
+        med_s = float(np.median(s_col[yellow_mask]))
+        med_v = float(np.median(val[colored][yellow_mask])) if yellow_mask.any() else 0.0
         if med_s < _YELLOW_S_MIN_REAL:
             return PlateColorInfo(
                 COLOR_WHITE,
@@ -131,12 +134,19 @@ def classify_plate_color(image: np.ndarray) -> PlateColorInfo:
                 confidence=round(conf * 0.8, 3),
                 note="nền hơi ngả vàng (nghi biển trắng bị ố) — cần kiểm tra thêm",
             )
-        if med_s < _YELLOW_S_CONFIDENT:
+        if med_s < _YELLOW_S_CONFIDENT and med_v >= _YELLOW_WHITE_MAX_V:
             return PlateColorInfo(
                 COLOR_WHITE,
                 PLATE_COLOR_LABELS[COLOR_WHITE],
                 confidence=round(conf * 0.75, 3),
-                note="nền ngả vàng (có thể biển vàng kinh doanh hoặc trắng bị ố) — cần kiểm tra thêm",
+                note="nền ngả vàng rất sáng (nghi biển trắng bị ố) — cần kiểm tra thêm",
+            )
+        if med_s < _YELLOW_S_CONFIDENT:
+            return PlateColorInfo(
+                COLOR_YELLOW,
+                PLATE_COLOR_LABELS[COLOR_YELLOW],
+                confidence=round(conf * 0.85, 3),
+                note="vàng nhạt/nghi biển vàng kinh doanh — cần kiểm tra thêm",
             )
 
     # Ca khó 2: biển XANH/ĐỎ thật phải phủ kín màu (>= 35% pixel nền)
